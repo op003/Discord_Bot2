@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 import * as interactionsRoute from '../api/interactions.js';
 import * as simulateRoute from '../api/simulate.js';
+import * as registerRoute from '../api/register.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -16,6 +17,7 @@ const HOST = '0.0.0.0';
 const API_ROUTES = {
   '/api/interactions': interactionsRoute,
   '/api/simulate': simulateRoute,
+  '/api/register': registerRoute,
 };
 
 async function invokeWebRoute(routeModule, req, res) {

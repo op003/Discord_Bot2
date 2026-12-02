@@ -4,14 +4,17 @@ import { COMMANDS } from '../lib/commands.js';
 /**
  * GET /api/simulate
  * ส่งรายการคำสั่งและสถานะการตั้งค่าเบื้องต้นให้หน้าเว็บ Dashboard / Simulator
+ * (Application ID เป็นรหัสสาธารณะสำหรับสร้างลิงก์ OAuth2 Invite ไม่เปิดเผยความลับใดๆ)
  */
 export async function GET() {
+  const appId = process.env.DISCORD_APPLICATION_ID?.trim() || null;
   return Response.json({
     ok: true,
+    applicationId: appId && /^\d{16,22}$/.test(appId) ? appId : null,
     configured: {
-      hasApplicationId: Boolean(process.env.DISCORD_APPLICATION_ID),
-      hasPublicKey: Boolean(process.env.DISCORD_PUBLIC_KEY),
-      hasToken: Boolean(process.env.DISCORD_TOKEN),
+      hasApplicationId: Boolean(appId),
+      hasPublicKey: Boolean(process.env.DISCORD_PUBLIC_KEY?.trim()),
+      hasToken: Boolean(process.env.DISCORD_TOKEN?.trim()),
     },
     commands: COMMANDS,
   });

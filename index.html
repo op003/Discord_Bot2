@@ -220,6 +220,37 @@
       background: #6d6f78;
     }
 
+    .btn-sm.success {
+      background: var(--green-btn);
+    }
+
+    .btn-sm.success:hover {
+      background: #1a6334;
+    }
+
+    .reg-status {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      line-height: 1.45;
+      display: none;
+    }
+
+    .reg-status.ok {
+      display: block;
+      background: rgba(35, 165, 90, 0.16);
+      color: #57f287;
+      border: 1px solid rgba(87, 242, 135, 0.3);
+    }
+
+    .reg-status.err {
+      display: block;
+      background: rgba(218, 55, 60, 0.16);
+      color: #ff8a8e;
+      border: 1px solid rgba(218, 55, 60, 0.35);
+    }
+
     .hint {
       font-size: 12px;
       color: var(--text-muted);
@@ -754,6 +785,30 @@
         <p class="hint">ตั้งค่า Scopes: <code>bot</code> + <code>applications.commands</code> ให้อัตโนมัติ</p>
       </div>
 
+      <div class="panel">
+        <div class="panel-title">
+          <span>⚡ ลงทะเบียนคำสั่งเข้า Discord</span>
+        </div>
+        <input
+          type="text"
+          id="guildIdInput"
+          class="input-field"
+          placeholder="(ไม่บังคับ) Server ID เพื่อให้คำสั่งขึ้นใน 1 วินาที"
+        />
+        <button
+          class="btn-sm success"
+          id="registerCmdsBtn"
+          type="button"
+          style="width:100%; margin-top:8px; padding:9px 12px; font-size:13px;"
+        >
+          🚀 ลงทะเบียนทั้ง 12 คำสั่งเข้า Discord เลย!
+        </button>
+        <div id="registerStatusBox" class="reg-status"></div>
+        <p class="hint">
+          กดปุ่มนี้ได้เลยโดยไม่ต้องเปิด Terminal! (เว้นว่าง Server ID = ลงทะเบียนแบบ Global ใช้ได้ทุกเซิร์ฟเวอร์)
+        </p>
+      </div>
+
       <div class="panel" style="flex:1; display:flex; flex-direction:column;">
         <div class="panel-title">
           <span>📜 คำสั่งทั้งหมด (<span id="cmdCount">12</span>)</span>
@@ -892,6 +947,44 @@ npm run register</div>
       const old = btn.textContent;
       btn.textContent = 'คัดลอกแล้ว ✓';
       setTimeout(() => (btn.textContent = old), 1600);
+    });
+
+    document.getElementById('registerCmdsBtn').addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      const statusBox = document.getElementById('registerStatusBox');
+      const guildId = document.getElementById('guildIdInput').value.trim();
+
+      btn.disabled = true;
+      const originalLabel = btn.textContent;
+      btn.textContent = '⏳ กำลังส่งคำสั่งไปยัง Discord...';
+      statusBox.className = 'reg-status';
+      statusBox.style.display = 'none';
+
+      try {
+        const res = await fetch('/api/register', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ guildId }),
+        });
+        const data = await res.json();
+
+        if (res.ok && data.ok) {
+          statusBox.className = 'reg-status ok';
+          statusBox.textContent =
+            data.scope === 'guild'
+              ? `✅ ลงทะเบียนสำเร็จ ${data.count} คำสั่งเข้าเซิร์ฟเวอร์ (${data.guildId}) แล้ว! เปิด Discord พิมพ์ / ได้ทันที!`
+              : `✅ ลงทะเบียนแบบ Global สำเร็จครบ ${data.count} คำสั่ง! เปิด Discord พิมพ์ / ได้เลย (อาจใช้เวลาซิงค์ 1-2 นาที)`;
+        } else {
+          statusBox.className = 'reg-status err';
+          statusBox.textContent = `❌ ${data.error || 'ลงทะเบียนไม่สำเร็จ กรุณาตรวจสอบค่าตัวแปรบน Vercel'}`;
+        }
+      } catch (err) {
+        statusBox.className = 'reg-status err';
+        statusBox.textContent = `❌ เกิดข้อผิดพลาดในการเชื่อมต่อ: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = originalLabel;
+      }
     });
 
     // Tabs
@@ -1249,12 +1342,22 @@ npm run register</div>
 
         const badge = document.getElementById('serverStatusBadge');
         const badgeText = document.getElementById('serverStatusText');
-        if (statusData.configured) {
+        if (statusData.configured && simData.configured?.hasToken) {
+          badge.classList.remove('warn');
+          badgeText.textContent = 'Bot Ready • ตั้งค่าตัวแปรครบพร้อมใช้งาน!';
+        } else if (statusData.configured) {
           badge.classList.remove('warn');
           badgeText.textContent = 'Bot Ready • ตั้งค่า Public Key แล้ว';
         } else {
           badge.classList.add('warn');
           badgeText.textContent = 'Bot Online • รอตั้งค่า DISCORD_PUBLIC_KEY';
+        }
+
+        if (simData.applicationId) {
+          const appIdInput = document.getElementById('appIdInput');
+          if (!appIdInput.value) {
+            appIdInput.value = simData.applicationId;
+          }
         }
 
         commandsList = simData.commands || [];
