@@ -758,6 +758,44 @@ test('Gemini & Groq API hardening: key sanitization, swapped-key auto-routing, s
     assert.equal(res.type, 4);
     assert.equal(res.data.content, 'สวัสดีค่ะ วันนี้อากาศดีมากเลยค่ะ!');
     assert.ok(calls.some((c) => c.url.includes('api.groq.com')));
+
+    // 5. New Google Vertex AI Express Mode key (`AQ.…`) routes to aiplatform.googleapis.com/v1beta1/publishers/google/models/...
+    process.env.GEMINI_API_KEY = 'AQ.Ab8RN6VertexExpressKeyTest1234567890';
+    const vertexProviders = detectConfiguredProviders();
+    assert.equal(vertexProviders[0].id, 'gemini');
+    assert.equal(vertexProviders[0].isVertexExpress, true);
+
+    let hitVertexEndpoint = false;
+    globalThis.fetch = async (url, init = {}) => {
+      const urlStr = String(url);
+      if (urlStr.startsWith('https://aiplatform.googleapis.com/v1beta1/publishers/google/models/')) {
+        hitVertexEndpoint = true;
+        assert.equal(init.headers['x-goog-api-key'], 'AQ.Ab8RN6VertexExpressKeyTest1234567890');
+        const bodyJson = JSON.parse(init.body);
+        assert.equal(bodyJson.systemInstruction?.role, 'user');
+        return new Response(
+          JSON.stringify({
+            candidates: [
+              { content: { role: 'model', parts: [{ text: 'ใช้งานคีย์ AQ. สำเร็จแล้วครับ!' }] } },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response('{}', { status: 404 });
+    };
+
+    const vertexChat = await processInteraction(
+      {
+        type: 2,
+        channel_id: 'ch_vertex',
+        member: { user: { id: '999', username: 'vertex_user' } },
+        data: { name: 'ai', options: [{ name: 'prompt', value: 'ทดสอบคีย์ AQ.' }] },
+      },
+      { isSimulation: true }
+    );
+    assert.equal(hitVertexEndpoint, true);
+    assert.equal(vertexChat.data.content, 'ใช้งานคีย์ AQ. สำเร็จแล้วค่ะ!');
   } finally {
     globalThis.fetch = origFetch;
     if (prevGemini === undefined) delete process.env.GEMINI_API_KEY;
