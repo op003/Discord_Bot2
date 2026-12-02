@@ -33,8 +33,8 @@ function buildSignedRequest(payload, privateKey, overrideHeaders = {}) {
   });
 }
 
-test('All 30 COMMANDS obey Discord API v10 schema constraints', () => {
-  assert.equal(COMMANDS.length, 30);
+test('All 35 COMMANDS obey Discord API v10 schema constraints', () => {
+  assert.equal(COMMANDS.length, 35);
   const names = new Set();
 
   for (const cmd of COMMANDS) {
@@ -75,7 +75,7 @@ test('api/interactions verifies Ed25519 signature strictly (PING & invalid signa
     assert.equal(healthRes.status, 200);
     const healthJson = await healthRes.json();
     assert.equal(healthJson.configured, true);
-    assert.equal(healthJson.commandsCount, 30);
+    assert.equal(healthJson.commandsCount, 35);
 
     const validPingReq = buildSignedRequest({ type: 1 }, privateKey);
     const pingRes = await postInteraction(validPingReq);
@@ -149,7 +149,7 @@ test('Core slash commands return valid Discord interaction responses', async () 
   // /help + category filter button
   const help = await processInteraction({ ...baseInteraction, data: { name: 'help' } });
   assert.equal(help.type, 4);
-  assert.equal(help.data.embeds[0].fields.length, 5);
+  assert.equal(help.data.embeds[0].fields.length, 6);
 
   const helpGames = await processInteraction({
     type: 3,
@@ -511,5 +511,101 @@ test('AstrBot AI Agent commands (/ai, /persona, /imagine, /summarize, /code, /ai
   });
   assert.equal(clearRes.type, 4);
   assert.equal(clearRes.data.flags, 64);
+});
+
+test('AI Chat Channel & Server Decorator commands (/setup_aichat, /setup_server, /decorate_channel, /create_roles, /decor_banner)', async () => {
+  const admin = {
+    user: { id: '101', username: 'owner', global_name: 'เจ้าของเซิร์ฟ' },
+    permissions: '8', // Administrator
+  };
+
+  // 1. /setup_aichat -> creates AI Chat Console + buttons open quick chat Modal
+  const aiChatSetup = await processInteraction(
+    {
+      type: 2,
+      guild_id: '1200000000000000000',
+      channel_id: '1200000000000000001',
+      member: admin,
+      data: {
+        name: 'setup_aichat',
+        options: [{ name: 'mode', value: 'create_new' }, { name: 'persona', value: 'neko' }],
+      },
+    },
+    { isSimulation: true }
+  );
+  assert.equal(aiChatSetup.type, 4);
+  assert.equal(aiChatSetup.data.components.length, 2);
+
+  const talkModal = await processInteraction({
+    type: 3,
+    member: admin,
+    data: { custom_id: 'aichat:talk:neko' },
+  });
+  assert.equal(talkModal.type, 9);
+  assert.equal(talkModal.data.custom_id, 'ai:followup_submit:neko');
+
+  const threadRes = await processInteraction(
+    {
+      type: 3,
+      channel_id: '1200000000000000001',
+      member: admin,
+      data: { custom_id: 'aichat:thread' },
+    },
+    { isSimulation: true }
+  );
+  assert.equal(threadRes.type, 4);
+
+  // 2. /setup_server (Deferred in real Discord, preview tree in simulation)
+  const serverSetup = await processInteraction(
+    {
+      type: 2,
+      guild_id: '1200000000000000000',
+      member: admin,
+      data: { name: 'setup_server', options: [{ name: 'theme', value: 'cafe' }] },
+    },
+    { isSimulation: true }
+  );
+  assert.equal(serverSetup.type, 4);
+  assert.match(serverSetup.data.embeds[0].title, /Aesthetic Pastel Cafe/);
+
+  // 3. /decorate_channel
+  const decCh = await processInteraction(
+    {
+      type: 2,
+      channel_id: '1200000000000000001',
+      member: admin,
+      data: {
+        name: 'decorate_channel',
+        options: [
+          { name: 'new_name', value: 'พูดคุยทั่วไป' },
+          { name: 'emoji', value: '🌸' },
+          { name: 'frame', value: 'top' },
+        ],
+      },
+    },
+    { isSimulation: true }
+  );
+  assert.equal(decCh.type, 4);
+  assert.match(decCh.data.embeds[0].description, /╭・🌸・พูดคุยทั่วไป/);
+
+  // 4. /create_roles + /decor_banner
+  const rolesPack = await processInteraction(
+    {
+      type: 2,
+      guild_id: '1200000000000000000',
+      member: admin,
+      data: { name: 'create_roles', options: [{ name: 'palette', value: 'pastel' }] },
+    },
+    { isSimulation: true }
+  );
+  assert.equal(rolesPack.type, 4);
+  assert.equal(rolesPack.data.components[0].components.length, 4);
+
+  const banner = await processInteraction({
+    type: 2,
+    member: admin,
+    data: { name: 'decor_banner', options: [{ name: 'style', value: 'galaxy' }] },
+  });
+  assert.equal(banner.type, 4);
 });
 

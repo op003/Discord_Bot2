@@ -1,7 +1,7 @@
 {
   "name": "discord-bot",
-  "version": "3.0.0",
-  "description": "Discord Bot v3.0 — AstrBot AI Agent Edition (30 Slash Commands, AI Personas, Live Agent Skills, Modals & Mini-Games) บน Vercel",
+  "version": "3.5.0",
+  "description": "Discord Bot v3.5 — AI Chat Lounge & Server Decorator Edition (35 Slash Commands) บน Vercel",
   "type": "module",
   "main": "api/interactions.js",
   "scripts": {
@@ -9,6 +9,7 @@
     "start": "node scripts/dev-server.js",
     "vercel:dev": "vercel dev",
     "register": "node scripts/register-commands.js",
+    "chat-bridge": "node scripts/gateway-chat.js",
     "test": "node --test test/*.test.js"
   },
   "dependencies": {
