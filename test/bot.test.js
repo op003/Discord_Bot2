@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 import { COMMANDS } from '../lib/commands.js';
 import { processInteraction } from '../lib/bot.js';
 import { evaluateSafeMath } from '../lib/utilities.js';
-import { normalizeFemaleThaiVoice } from '../lib/ai-agent.js';
+import { normalizeFemaleThaiVoice, detectConfiguredProviders } from '../lib/ai-agent.js';
 import { GET as getStatus, POST as postInteraction } from '../api/interactions.js';
 
 function createEd25519Keypair() {
@@ -637,6 +637,29 @@ test('Female Thai identity & normalizeFemaleThaiVoice across chat and commands',
   const pingRes = await processInteraction({ id: '1312000000000000000', type: 2, member, data: { name: 'ping' } });
   assert.match(pingRes.data.content, /ค่ะ/);
   assert.doesNotMatch(pingRes.data.content, /ครับ/);
+
+  // Multi-Key Auto-Failover when BOTH GEMINI_API_KEY and GROQ_API_KEY are set
+  const prevGemini = process.env.GEMINI_API_KEY;
+  const prevGroq = process.env.GROQ_API_KEY;
+  try {
+    process.env.GEMINI_API_KEY = 'test_gemini_key';
+    process.env.GROQ_API_KEY = 'test_groq_key';
+
+    const chain = detectConfiguredProviders();
+    assert.equal(chain.length, 2);
+    assert.equal(chain[0].id, 'gemini');
+    assert.equal(chain[1].id, 'groq');
+
+    const statusBoth = await processInteraction({ type: 2, member, data: { name: 'aistatus' } });
+    assert.match(statusBoth.data.embeds[0].fields[0].value, /Google Gemini API/);
+    assert.match(statusBoth.data.embeds[0].fields[0].value, /Groq Cloud/);
+  } finally {
+    if (prevGemini === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = prevGemini;
+    if (prevGroq === undefined) delete process.env.GROQ_API_KEY;
+    else process.env.GROQ_API_KEY = prevGroq;
+  }
 });
+
 
 
