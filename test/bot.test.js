@@ -5,7 +5,13 @@ import crypto from 'node:crypto';
 import { COMMANDS } from '../lib/commands.js';
 import { processInteraction } from '../lib/bot.js';
 import { evaluateSafeMath } from '../lib/utilities.js';
-import { normalizeFemaleThaiVoice, detectConfiguredProviders } from '../lib/ai-agent.js';
+import {
+  normalizeFemaleThaiVoice,
+  detectConfiguredProviders,
+  sanitizeApiKey,
+  buildGeminiContents,
+  normalizeOpenAiMessages,
+} from '../lib/ai-agent.js';
 import { GET as getStatus, POST as postInteraction } from '../api/interactions.js';
 
 function createEd25519Keypair() {
@@ -654,6 +660,106 @@ test('Female Thai identity & normalizeFemaleThaiVoice across chat and commands',
     assert.match(statusBoth.data.embeds[0].fields[0].value, /Google Gemini API/);
     assert.match(statusBoth.data.embeds[0].fields[0].value, /Groq Cloud/);
   } finally {
+    if (prevGemini === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = prevGemini;
+    if (prevGroq === undefined) delete process.env.GROQ_API_KEY;
+    else process.env.GROQ_API_KEY = prevGroq;
+  }
+});
+
+test('Gemini & Groq API hardening: key sanitization, swapped-key auto-routing, strict user-first role order, thinkingBudget:0 & auto-failover', async () => {
+  // 1. Key sanitization handles quotes, KEY= prefix, Bearer, and stray spaces/newlines
+  assert.equal(sanitizeApiKey(' "AIzaSyTest1234567890abcdef" \n'), 'AIzaSyTest1234567890abcdef');
+  assert.equal(sanitizeApiKey('GROQ_API_KEY=Bearer gsk_TestKey1234567890abcdef'), 'gsk_TestKey1234567890abcdef');
+
+  // 2. Swapped keys in env vars are auto-detected by prefix (gsk_ -> groq, AIza -> gemini)
+  const prevGemini = process.env.GEMINI_API_KEY;
+  const prevGroq = process.env.GROQ_API_KEY;
+  const origFetch = globalThis.fetch;
+
+  try {
+    process.env.GEMINI_API_KEY = '"gsk_SwappedGroqKey1234567890"';
+    process.env.GROQ_API_KEY = '"AIzaSySwappedGeminiKey1234567890"';
+
+    const providers = detectConfiguredProviders();
+    assert.equal(providers.length, 2);
+    assert.equal(providers[0].id, 'groq');
+    assert.equal(providers[1].id, 'gemini');
+
+    // 3. Gemini contents NEVER start with 'model' even if leading assistant message is passed
+    const gemContents = buildGeminiContents([
+      { role: 'system', content: 'sys' },
+      { role: 'assistant', content: 'ข้อความป้ายประกาศก่อนหน้า' },
+      { role: 'user', content: 'สวัสดีจ้า' },
+    ]);
+    assert.equal(gemContents.length, 1);
+    assert.equal(gemContents[0].role, 'user');
+
+    const oaMsgs = normalizeOpenAiMessages([
+      { role: 'system', content: 'sys' },
+      { role: 'assistant', content: 'ข้อความป้ายประกาศก่อนหน้า' },
+      { role: 'user', content: 'สวัสดีจ้า' },
+    ]);
+    assert.equal(oaMsgs[0].role, 'system');
+    assert.equal(oaMsgs[1].role, 'user');
+
+    // 4. End-to-end mocked fetch: Gemini 429 -> instant failover to Groq with Cloudflare-safe User-Agent
+    process.env.GEMINI_API_KEY = 'AIzaSyPrimaryGeminiKey1234567890';
+    process.env.GROQ_API_KEY = 'gsk_BackupGroqKey1234567890';
+
+    const calls = [];
+    globalThis.fetch = async (url, init = {}) => {
+      const urlStr = String(url);
+      calls.push({ url: urlStr, init });
+
+      if (urlStr.includes('generativelanguage.googleapis.com')) {
+        const parsedBody = JSON.parse(init.body);
+        assert.equal(parsedBody.contents[0].role, 'user');
+        if (urlStr.includes('gemini-2.5-flash')) {
+          assert.equal(parsedBody.generationConfig.thinkingConfig?.thinkingBudget, 0);
+        }
+        assert.equal(init.headers['x-goog-api-key'], 'AIzaSyPrimaryGeminiKey1234567890');
+        return new Response(JSON.stringify({ error: { code: 429, status: 'RESOURCE_EXHAUSTED' } }), {
+          status: 429,
+        });
+      }
+
+      if (urlStr.includes('api.groq.com')) {
+        assert.ok(init.headers['User-Agent'] && init.headers['User-Agent'] !== 'node');
+        assert.equal(init.headers['HTTP-Referer'], undefined);
+        return new Response(
+          JSON.stringify({
+            choices: [{ message: { content: 'สวัสดีครับ วันนี้อากาศดีมากเลยครับ!' } }],
+          }),
+          { status: 200 }
+        );
+      }
+
+      return new Response('{}', { status: 404 });
+    };
+
+    const modalInteraction = {
+      type: 5,
+      channel_id: 'ch_lounge',
+      member: { user: { id: '888', username: 'tester', global_name: 'ผู้ทดสอบ' } },
+      message: {
+        content: '',
+        embeds: [{ title: '💬 ห้องแชทพูดคุยกับผู้ช่วย AI', description: 'กดปุ่มด้านล่างได้เลย' }],
+      },
+      data: {
+        custom_id: 'ai:followup_submit:astr',
+        components: [
+          { type: 1, components: [{ type: 4, custom_id: 'followup_prompt', value: 'เล่าเรื่องสนุกๆ ให้ฟังหน่อย' }] },
+        ],
+      },
+    };
+
+    const res = await processInteraction(modalInteraction, { isSimulation: true });
+    assert.equal(res.type, 4);
+    assert.equal(res.data.content, 'สวัสดีค่ะ วันนี้อากาศดีมากเลยค่ะ!');
+    assert.ok(calls.some((c) => c.url.includes('api.groq.com')));
+  } finally {
+    globalThis.fetch = origFetch;
     if (prevGemini === undefined) delete process.env.GEMINI_API_KEY;
     else process.env.GEMINI_API_KEY = prevGemini;
     if (prevGroq === undefined) delete process.env.GROQ_API_KEY;
