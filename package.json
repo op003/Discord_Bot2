@@ -1,0 +1,21 @@
+{
+  "name": "discord-bot",
+  "version": "1.1.0",
+  "description": "Discord Bot (Slash Commands & Interactive Buttons) สำหรับ deploy บน Vercel",
+  "type": "module",
+  "main": "api/interactions.js",
+  "scripts": {
+    "dev": "node scripts/dev-server.js",
+    "start": "node scripts/dev-server.js",
+    "vercel:dev": "vercel dev",
+    "register": "node scripts/register-commands.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "discord-interactions": "^4.4.0",
+    "dotenv": "^16.4.5"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
