@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>🤖 Discord Bot v2.0 — 24 Slash Commands Dashboard & Simulator</title>
+  <title>🤖 Discord Bot v3.0 (AstrBot AI Edition) — 30 Commands Dashboard & Studio</title>
   <style>
     :root {
       --bg-darkest: #1e1f22;
@@ -18,6 +18,7 @@
       --green-btn: #248046;
       --yellow: #f0b232;
       --red: #da373c;
+      --pink: #ff7eb6;
       --text-normal: #dbdee1;
       --text-muted: #949ba4;
       --text-bright: #f2f3f5;
@@ -58,15 +59,15 @@
     }
 
     .bot-avatar {
-      width: 40px;
-      height: 40px;
+      width: 42px;
+      height: 42px;
       border-radius: 50%;
-      background: linear-gradient(135deg, #5865f2, #9b59b6);
+      background: linear-gradient(135deg, #5865f2, #ff7eb6);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 20px;
-      box-shadow: 0 4px 12px rgba(88, 101, 242, 0.35);
+      font-size: 21px;
+      box-shadow: 0 4px 14px rgba(88, 101, 242, 0.45);
       flex-shrink: 0;
     }
 
@@ -77,6 +78,7 @@
       display: flex;
       align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
     .app-tag {
@@ -89,12 +91,12 @@
       letter-spacing: 0.4px;
     }
 
-    .v2-tag {
-      background: linear-gradient(135deg, #f39c12, #e74c3c);
+    .astr-tag {
+      background: linear-gradient(135deg, #7c4dff, #ff6eb4);
       color: #fff;
-      font-size: 10px;
+      font-size: 10.5px;
       font-weight: 700;
-      padding: 2px 7px;
+      padding: 2px 8px;
       border-radius: 999px;
     }
 
@@ -106,7 +108,7 @@
     .status-group {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
@@ -121,6 +123,13 @@
       background: rgba(35, 165, 90, 0.16);
       color: #57f287;
       border: 1px solid rgba(87, 242, 135, 0.28);
+    }
+
+    .badge.ai-badge {
+      background: rgba(124, 77, 255, 0.18);
+      color: #d7c6ff;
+      border-color: rgba(155, 118, 255, 0.35);
+      cursor: pointer;
     }
 
     .badge.warn {
@@ -147,10 +156,10 @@
       flex: 1;
       display: grid;
       grid-template-columns: 370px 1fr;
-      min-height: calc(100vh - 65px);
+      min-height: calc(100vh - 67px);
     }
 
-    @media (max-width: 920px) {
+    @media (max-width: 940px) {
       .layout {
         grid-template-columns: 1fr;
       }
@@ -165,10 +174,10 @@
       flex-direction: column;
       gap: 14px;
       overflow-y: auto;
-      max-height: calc(100vh - 65px);
+      max-height: calc(100vh - 67px);
     }
 
-    @media (max-width: 920px) {
+    @media (max-width: 940px) {
       .sidebar {
         max-height: none;
       }
@@ -294,7 +303,7 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
-      max-height: 340px;
+      max-height: 330px;
       overflow-y: auto;
     }
 
@@ -343,12 +352,12 @@
       background: var(--bg-chat);
       display: flex;
       flex-direction: column;
-      height: calc(100vh - 65px);
+      height: calc(100vh - 67px);
     }
 
-    @media (max-width: 920px) {
+    @media (max-width: 940px) {
       .main-area {
-        height: 720px;
+        height: 750px;
       }
     }
 
@@ -427,7 +436,7 @@
       width: 40px;
       height: 40px;
       border-radius: 50%;
-      background: var(--blurple);
+      background: linear-gradient(135deg, #5865f2, #9b59b6);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -492,6 +501,19 @@
       font-size: 13px;
     }
 
+    .code-block {
+      background: #1b1c1f;
+      border: 1px solid #2b2d31;
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin: 6px 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      color: #e3e5e8;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
     .mention {
       background: rgba(88, 101, 242, 0.3);
       color: #dee0fc;
@@ -514,7 +536,7 @@
       border-left: 4px solid var(--blurple);
       border-radius: 4px;
       padding: 12px 16px;
-      max-width: 560px;
+      max-width: 580px;
       display: grid;
       grid-template-columns: 1fr auto;
       gap: 12px;
@@ -532,12 +554,13 @@
       line-height: 1.55;
       color: var(--text-normal);
       white-space: pre-wrap;
+      word-break: break-word;
     }
 
     .embed-fields {
       margin-top: 10px;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
       gap: 10px;
     }
 
@@ -564,6 +587,16 @@
       height: 64px;
       border-radius: 8px;
       object-fit: cover;
+    }
+
+    .embed-image {
+      grid-column: 1 / -1;
+      width: 100%;
+      max-height: 360px;
+      object-fit: cover;
+      border-radius: 8px;
+      margin-top: 6px;
+      background: #1e1f22;
     }
 
     .embed-footer {
@@ -709,7 +742,103 @@
       color: var(--text-bright);
     }
 
-    /* Discord Modal Overlay (Type 9 -> Type 5) */
+    /* AstrBot AI Studio View */
+    .studio-view, .guide-view {
+      display: none;
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+    }
+
+    .guide-card {
+      background: var(--bg-sidebar);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+      border: 1px solid var(--border-subtle);
+      max-width: 840px;
+    }
+
+    .guide-card h3 {
+      color: var(--text-bright);
+      margin-bottom: 10px;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .guide-card ol, .guide-card ul {
+      padding-left: 20px;
+      line-height: 1.75;
+      font-size: 14px;
+      color: var(--text-normal);
+    }
+
+    .guide-card code {
+      background: var(--bg-darkest);
+      padding: 2px 7px;
+      border-radius: 5px;
+      color: #00a8fc;
+      font-family: monospace;
+    }
+
+    .persona-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .persona-card {
+      background: var(--bg-darkest);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.1s;
+    }
+
+    .persona-card:hover {
+      border-color: var(--pink);
+      transform: translateY(-2px);
+    }
+
+    .persona-card-title {
+      font-weight: 700;
+      color: var(--text-bright);
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    .persona-card-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 680px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    /* Discord Modal Overlay */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -783,58 +912,25 @@
       justify-content: flex-end;
       gap: 10px;
     }
-
-    /* Setup Guide View */
-    .guide-view {
-      display: none;
-      flex: 1;
-      overflow-y: auto;
-      padding: 24px;
-    }
-
-    .guide-card {
-      background: var(--bg-sidebar);
-      border-radius: 12px;
-      padding: 20px;
-      margin-bottom: 16px;
-      border: 1px solid var(--border-subtle);
-      max-width: 800px;
-    }
-
-    .guide-card h3 {
-      color: var(--text-bright);
-      margin-bottom: 10px;
-      font-size: 16px;
-    }
-
-    .guide-card ol, .guide-card ul {
-      padding-left: 20px;
-      line-height: 1.75;
-      font-size: 14px;
-      color: var(--text-normal);
-    }
-
-    .guide-card code {
-      background: var(--bg-darkest);
-      padding: 2px 7px;
-      border-radius: 5px;
-      color: #00a8fc;
-      font-family: monospace;
-    }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <div class="bot-avatar">🤖</div>
+      <div class="bot-avatar">✨</div>
       <div>
         <div class="brand-title">
-          Discord Bot <span class="app-tag">APP</span> <span class="v2-tag">v2.0 • 24 คำสั่ง</span>
+          Discord Bot <span class="app-tag">APP</span>
+          <span class="astr-tag">v3.0 • AstrBot AI Agent Edition (30 คำสั่ง)</span>
         </div>
-        <div class="brand-sub">มินิเกม • ตู้กาชา • แจกยศอัตโนมัติ • ระบบตั๋ว/Modal • อากาศ & คริปโตสด</div>
+        <div class="brand-sub">AI Agent • 5 Personas • วาดภาพ AI • สรุปข้อความ • ตู้กาชา • แจกยศ & ระบบตั๋ว</div>
       </div>
     </div>
     <div class="status-group">
+      <div class="badge ai-badge" id="aiBrainBadge" title="คลิกเพื่อเปิดหน้าตั้งค่า AstrBot AI Studio">
+        <span>🧠</span>
+        <span id="aiBrainText">AI: พร้อมใช้งาน</span>
+      </div>
       <div class="badge" id="serverStatusBadge">
         <span class="dot"></span>
         <span id="serverStatusText">กำลังตรวจสอบ Endpoint...</span>
@@ -847,7 +943,7 @@
     <aside class="sidebar">
       <div class="panel">
         <div class="panel-title">
-          <span>⚡ อัปเดตคำสั่งเข้า Discord ทันที</span>
+          <span>⚡ ซิงค์ 30 คำสั่งเข้า Discord ทันที</span>
         </div>
         <input
           type="text"
@@ -861,17 +957,17 @@
           type="button"
           style="width:100%; margin-top:8px; padding:10px 12px; font-size:13px;"
         >
-          🚀 ลงทะเบียนทั้ง 24 คำสั่งเข้า Discord เลย!
+          🚀 ลงทะเบียนทั้ง 30 คำสั่งเข้า Discord เลย!
         </button>
         <div id="registerStatusBox" class="reg-status"></div>
         <p class="hint">
-          กดปุ่มนี้เพื่อซิงค์คำสั่งชุดใหม่ล่าสุดเข้า Discord ได้ทันทีโดยไม่ต้องเปิด Terminal!
+          กดปุ่มนี้เพื่อเพิ่มหมวดคำสั่ง <code>/ai</code>, <code>/persona</code>, <code>/imagine</code>, <code>/summarize</code>, <code>/code</code> เข้า Discord ได้ทันที!
         </p>
       </div>
 
       <div class="panel">
         <div class="panel-title">
-          <span>✨ ลิงก์เชิญบอท / อัปเดตสิทธิ์ (v2.0)</span>
+          <span>✨ ลิงก์เชิญบอท / อัปเดตสิทธิ์</span>
         </div>
         <input
           type="text"
@@ -880,12 +976,9 @@
           placeholder="วาง Application ID ของคุณที่นี่..."
         />
         <div style="display:flex; gap:8px; margin-top:8px;">
-          <button class="btn-sm" id="openInviteBtn" type="button" style="flex:1;">เชิญบอท / อัปเดตสิทธิ์ยศ & เธรด</button>
+          <button class="btn-sm" id="openInviteBtn" type="button" style="flex:1;">เชิญบอท / อัปเดตสิทธิ์</button>
           <button class="btn-sm secondary" id="copyInviteBtn" type="button">คัดลอก</button>
         </div>
-        <p class="hint">
-          รวมสิทธิ์ <code>Manage Roles</code> (สำหรับ <code>/rolepanel</code>) และ <code>Threads</code> (สำหรับ <code>/ticketpanel</code>) แล้ว!
-        </p>
       </div>
 
       <div class="panel">
@@ -900,7 +993,7 @@
 
       <div class="panel" style="flex:1; display:flex; flex-direction:column;">
         <div class="panel-title">
-          <span>📜 คำสั่งทั้งหมด (<span id="cmdCount">24</span>)</span>
+          <span>📜 คำสั่งทั้งหมด (<span id="cmdCount">30</span>)</span>
           <span style="font-size:11px; text-transform:none;">คลิกเพื่อทดลอง</span>
         </div>
         <div class="cmd-list" id="sidebarCmdList"></div>
@@ -912,11 +1005,12 @@
       <div class="channel-header">
         <div class="channel-title">
           <span class="hash">#</span>
-          <span id="viewHeaderTitle">ทดลองคำสั่งบอทสด (24 Commands + Modals Simulator)</span>
+          <span id="viewHeaderTitle">ห้องทดลองแชท & AstrBot AI Simulator</span>
         </div>
         <div class="tab-buttons">
           <button class="tab-btn active" id="tabSimBtn" type="button">💬 ห้องจำลองแชท</button>
-          <button class="tab-btn" id="tabGuideBtn" type="button">🛡️ ทิปส์ตั้งค่ายศ & ระบบตั๋ว</button>
+          <button class="tab-btn" id="tabStudioBtn" type="button">🧠 ตั้งค่าสมองกล AI (AstrBot Studio)</button>
+          <button class="tab-btn" id="tabGuideBtn" type="button">🛡️ ทิปส์ยศ & ตั๋ว</button>
           <button class="tab-btn" id="clearChatBtn" type="button">🗑️ ล้างแชท</button>
         </div>
       </div>
@@ -928,37 +1022,99 @@
         <div class="composer">
           <div class="quick-bar" id="quickChips"></div>
           <form class="command-form" id="cmdForm">
-            <span class="selected-cmd-badge" id="selectedCmdBadge">/gacha</span>
+            <span class="selected-cmd-badge" id="selectedCmdBadge">/ai</span>
             <div id="dynamicOptions" style="display:flex; flex-wrap:wrap; gap:8px; flex:1;"></div>
-            <button type="submit" class="btn-sm" style="padding:8px 16px; font-size:13px;">ส่งคำสั่ง ↵</button>
+            <button type="submit" class="btn-sm" id="submitCmdBtn" style="padding:8px 16px; font-size:13px;">ส่งคำสั่ง ↵</button>
           </form>
+        </div>
+      </div>
+
+      <!-- AstrBot AI Studio View -->
+      <div class="studio-view" id="studioView">
+        <div class="guide-card">
+          <h3>🧠 ตั้งค่าสมองกล AI (LLM Provider) — สไตล์ AstrBot</h3>
+          <p style="font-size:14px; line-height:1.65;">
+            ข่าวดี! บอทตัวนี้มีระบบ <strong>AstrBot Free AI ในตัว</strong> ทำให้คำสั่ง <code>/ai</code>, <code>/summarize</code>, <code>/code</code> และ <code>/imagine</code> บน Discord <strong>ใช้งานได้ทันทีโดยไม่ต้องใส่ API Key ใดๆ!</strong><br />
+            แต่ถ้าคุณต้องการความเร็วระดับติดจรวดหรือโมเดลเฉพาะทาง (เช่น <strong>Google Gemini 2.0 Flash</strong> หรือ <strong>Groq Llama 3.3</strong> ซึ่งขอคีย์ฟรีได้ทั้งคู่) สามารถนำคีย์มาทดลองด้านล่าง หรือเพิ่มลง Vercel ได้เลยครับ!
+          </p>
+
+          <div class="form-grid">
+            <div>
+              <label class="field-label">เลือกค่าย AI (Provider สำหรับทดสอบบนหน้าเว็บนี้)</label>
+              <select id="studioProvider" class="input-field">
+                <option value="pollinations">✨ AstrBot Free AI (ฟรีทันที ไม่ต้องใส่ Key)</option>
+                <option value="gemini">💎 Google Gemini API (แนะนำ • ขอฟรีที่ Google AI Studio)</option>
+                <option value="groq">⚡ Groq Cloud (เร็วมาก • ขอฟรีที่ console.groq.com)</option>
+                <option value="openai">🟢 OpenAI API (GPT-4o-mini / GPT-4o)</option>
+                <option value="deepseek">🐋 DeepSeek API (deepseek-chat)</option>
+                <option value="openrouter">🌐 OpenRouter API</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label">ชื่อโมเดล (เว้นว่าง = ใช้รุ่นแนะนำอัตโนมัติ)</label>
+              <input type="text" id="studioModel" class="input-field" placeholder="เช่น gemini-2.0-flash หรือ llama-3.3-70b-versatile" />
+            </div>
+          </div>
+
+          <div style="margin-top:12px;">
+            <label class="field-label">API Key สำหรับทดสอบใน Web ChatUI (เก็บในเบราว์เซอร์เครื่องคุณเท่านั้น)</label>
+            <div style="display:flex; gap:8px;">
+              <input type="password" id="studioApiKey" class="input-field" placeholder="เว้นว่างเพื่อใช้ Free AI หรือวาง API Key เช่น AIzaSy... / gsk_... / sk-..." />
+              <button type="button" class="btn-sm success" id="saveStudioConfigBtn">บันทึก & ทดสอบ /ai</button>
+              <button type="button" class="btn-sm secondary" id="clearStudioConfigBtn">ล้างค่า</button>
+            </div>
+            <div id="studioSaveStatus" class="reg-status"></div>
+          </div>
+
+          <p class="hint" style="margin-top:12px;">
+            💡 <strong>อยากให้บอทใน Discord เซิร์ฟเวอร์จริงใช้คีย์ส่วนตัวของคุณตลอด 24 ชม.?</strong><br />
+            ไปที่โปรเจกต์ <code>discord-bot2</code> บน Vercel → <strong>Settings → Environment Variables</strong> แล้วเพิ่มตัวแปรชื่อ <code>GEMINI_API_KEY</code> (หรือ <code>GROQ_API_KEY</code> / <code>OPENAI_API_KEY</code>) จากนั้น Redeploy 1 ครั้ง บอทจะตรวจเจอและสลับสมองกลให้อัตโนมัติ!
+          </p>
+        </div>
+
+        <div class="guide-card">
+          <h3>🎭 เลือกบุคลิก AI (AstrBot Personas) — คลิกเพื่อทดลองคุยทันที!</h3>
+          <div class="persona-grid">
+            <div class="persona-card" data-try-persona="astr">
+              <div class="persona-card-title">✨ Astr (ผู้ช่วยอัจฉริยะ)</div>
+              <div class="persona-card-desc">ฉลาดรอบด้าน สุภาพ จัดหัวข้อสวยงาม ตอบครบทุกเรื่อง</div>
+            </div>
+            <div class="persona-card" data-try-persona="neko">
+              <div class="persona-card-title">🐾 เนโกะจัง (~เมี๊ยว)</div>
+              <div class="persona-card-desc">สาวน้อยหูแมวสุดน่ารัก สดใส ขี้อ้อน เอกลักษณ์จาก AstrBot!</div>
+            </div>
+            <div class="persona-card" data-try-persona="coder">
+              <div class="persona-card-title">💻 Senior Dev</div>
+              <div class="persona-card-desc">สายเขียนโค้ด แก้บั๊กไว อธิบายโครงสร้างโค้ดคมกริบ</div>
+            </div>
+            <div class="persona-card" data-try-persona="sensei">
+              <div class="persona-card-title">🎓 อาจารย์เซนเซย์</div>
+              <div class="persona-card-desc">ติวเตอร์ใจดี สอนเรื่องยากให้เข้าใจง่ายเป็นลำดับขั้น</div>
+            </div>
+            <div class="persona-card" data-try-persona="roast">
+              <div class="persona-card-title">🔥 เพื่อนซี้ปากแซ่บ</div>
+              <div class="persona-card-desc">ตอบกวนๆ ฮาๆ แซวขำๆ ในแก๊งเพื่อน แต่สาระครบ!</div>
+            </div>
+          </div>
         </div>
       </div>
 
       <!-- Setup Guide View -->
       <div class="guide-view" id="guideView">
         <div class="guide-card">
-          <h3>🎉 วิธีอัปเดตคำสั่งใหม่ทั้ง 24 คำสั่งเข้าเซิร์ฟเวอร์ของคุณ</h3>
-          <ol>
-            <li>กดปุ่มสีเขียว <strong>🚀 ลงทะเบียนทั้ง 24 คำสั่งเข้า Discord เลย!</strong> ที่แถบด้านซ้ายมือ (หากต้องการให้คำสั่งขึ้นใน 1 วินาที ให้วางเลข Server ID ของคุณในช่องด้านบนก่อนกด)</li>
-            <li>สำหรับฟีเจอร์ใหม่ <code>/rolepanel</code> (แจกยศอัตโนมัติ) และ <code>/ticketpanel</code> (เปิดห้องเธรดตั๋วซัพพอร์ต) แนะนำให้กดปุ่ม <strong>เชิญบอท / อัปเดตสิทธิ์ยศ & เธรด</strong> ซ้ำอีกครั้งเข้าเซิร์ฟเวอร์เดิม เพื่อให้บอทได้รับสิทธิ์ <code>Manage Roles</code> และ <code>Create Private Threads</code></li>
-          </ol>
-        </div>
-
-        <div class="guide-card">
-          <h3>🏷️ เคล็ดลับสำคัญสำหรับระบบแจกยศอัตโนมัติ (<code>/rolepanel</code>)</h3>
+          <h3>🏷️ เคล็ดลับสำหรับระบบแจกยศอัตโนมัติ (<code>/rolepanel</code>)</h3>
           <ul>
             <li>ใน Discord ไปที่ <strong>Server Settings → Roles (บทบาท)</strong></li>
-            <li><strong>ลากยศของบอท (Bot Role) ให้อยู่สูงกว่ายศที่จะนำมาแจกสมาชิก</strong> (กฎของ Discord กำหนดว่าบอทจะมอบยศที่อยู่ต่ำกว่ายศตัวเองได้เท่านั้น)</li>
-            <li>จากนั้นพิมพ์ <code>/rolepanel</code> เลือกยศสูงสุด 4 ยศ แล้วส่งได้เลย! สมาชิกกดปุ่มครั้งแรกเพื่อรับยศ กดซ้ำเพื่อถอดยศได้ทันที</li>
+            <li><strong>ลากยศของบอทให้อยู่สูงกว่ายศที่จะนำมาแจกสมาชิก</strong> เพื่อให้ Discord อนุญาตให้บอทมอบยศได้</li>
+            <li>พิมพ์ <code>/rolepanel</code> เลือกยศสูงสุด 4 ยศ แล้วส่งได้เลย! สมาชิกกดปุ่มครั้งแรกเพื่อรับยศ กดซ้ำเพื่อถอดยศ</li>
           </ul>
         </div>
 
         <div class="guide-card">
-          <h3>🎫 ระบบตั๋วซัพพอร์ต (<code>/ticketpanel</code>) & กล่องรับความเห็น (<code>/feedback</code>)</h3>
+          <h3>🎫 ระบบตั๋วซัพพอร์ต (<code>/ticketpanel</code>) & Deferred AI บน Discord</h3>
           <ul>
-            <li>พิมพ์ <code>/ticketpanel</code> ในห้องติดต่อแอดมิน บอทจะวางการ์ดพร้อมปุ่ม <strong>📩 เปิดตั๋วติดต่อแอดมิน</strong></li>
-            <li>เมื่อสมาชิกกดปุ่ม หน้าต่างฟอร์ม Popup (Discord Modal) จะเด้งขึ้นมาให้กรอกหัวข้อและรายละเอียด พอกดส่ง บอทจะเปิด <strong>Thread ห้องคุยแยก</strong> ให้โดยอัตโนมัติ!</li>
+            <li>เมื่อพิมพ์ <code>/ai</code>, <code>/summarize</code> หรือ <code>/code</code> ใน Discord จริง บอทจะขึ้นสถานะ <strong>"กำลังคิด... (is thinking...)"</strong> ทันทีโดยไม่มีทางหลุด Timeout 3 วินาที แล้วส่งการ์ดคำตอบเต็มตามมาเมื่อคิดเสร็จ!</li>
+            <li>ใต้การ์ด <code>/ai</code> ทุกใบ มีปุ่ม <strong>💬 ถามต่อ (Follow-up)</strong> กดแล้วจะเด้งหน้าต่าง Popup ให้ถามต่อเนื่องโดยที่ AI ยังจำบริบทเดิมได้ครบ!</li>
           </ul>
         </div>
       </div>
@@ -979,35 +1135,50 @@
 
   <script>
     const DEFAULT_OPTION_VALUES = {
+      ai: {
+        prompt: 'ตอนนี้อากาศกรุงเทพเป็นยังไง แล้วราคา BTC กี่บาท ช่วยสรุปให้หน่อย!',
+        persona: 'neko',
+      },
+      persona: { style: 'neko' },
+      summarize: {
+        text: 'สรุปที่ประชุมวันนี้: 1) เปิดตัวฟีเจอร์ Discord Bot v3.0 วันศุกร์นี้ 2) เพิ่มระบบ AI Agent สไตล์ AstrBot ที่มี 5 บุคลิกและค้นอากาศ/คริปโตสดได้ 3) ทีมแอดมินเตรียมตั้งห้อง #คุยกับ-ai และ #รับยศอัตโนมัติ ให้สมาชิกเข้ามาทดลองเล่น',
+        format: 'bullets',
+      },
+      code: {
+        task: 'เขียนฟังก์ชันสุ่มไอเทมกาชาตามเปอร์เซ็นต์น้ำหนัก (Weighted Random)',
+        language: 'JavaScript',
+      },
+      imagine: {
+        prompt: 'สาวน้อยหูแมวจอมเวทย์นั่งอ่านหนังสือเวทมนตร์ใต้ท้องฟ้าดวงดาวระยิบระยับ',
+        style: 'anime',
+      },
       '8ball': { question: 'วันนี้เปิดกาชาจะได้ระดับ UR ไหม?' },
-      say: { message: 'สวัสดีทุกคน! บอทอัปเกรดเป็น v2.0 แล้วครับ 🎉' },
+      say: { message: 'สวัสดีทุกคน! บอทอัปเกรดเป็น v3.0 AstrBot AI Edition แล้วครับ 🎉' },
       announce: {
-        title: 'อัปเดตระบบบอทเซิร์ฟเวอร์ v2.0!',
-        message: 'ตอนนี้เซิร์ฟเวอร์ของเรามีทั้งตู้กาชา /gacha, ทายคำถาม /quiz, แจกยศ /rolepanel และเช็คอากาศ/คริปโตสดแล้ว มาลองเล่นกันได้เลย!',
-        theme: 'gold',
+        title: 'เปิดตัวระบบ AstrBot AI Agent ประจำเซิร์ฟเวอร์!',
+        message: 'ตอนนี้ทุกคนสามารถพิมพ์ /ai เพื่อคุยกับผู้ช่วย AI (มีโหมดเนโกะจัง ~เมี๊ยว ด้วยนะ!) หรือพิมพ์ /imagine เพื่อให้ AI วาดรูปให้ได้เลย!',
+        theme: 'purple',
       },
       poll: {
-        question: 'คืนนี้เล่นเกมอะไรกันดีทุกคน?',
-        option1: 'Valorant ตึงๆ',
-        option2: 'ROV ลงแรงค์',
-        option3: 'Minecraft สร้างบ้าน',
+        question: 'ชอบบุคลิก AI ตัวไหนในเซิร์ฟเวอร์เรามากที่สุด?',
+        option1: '🐾 เนโกะจัง (~เมี๊ยว)',
+        option2: '✨ Astr ผู้ช่วยอัจฉริยะ',
+        option3: '🔥 เพื่อนซี้ปากแซ่บ',
       },
       rolepanel: {
         title: '🏷️ เลือกรับยศประจำตัวของคุณ!',
         role1: '🎮 สายเล่นเกม',
-        role2: '🎵 สายฟังเพลง',
+        role2: '🤖 สายคุยกับ AI',
         role3: '🔔 รับแจ้งเตือนข่าวสาร',
       },
-      ticketpanel: {
-        title: '🎫 ศูนย์ช่วยเหลือ & ติดต่อทีมงาน',
-      },
+      ticketpanel: { title: '🎫 ศูนย์ช่วยเหลือ & ติดต่อทีมงาน' },
       gacha: { pulls: '10' },
       team: { players: 'เอก, บอย, แนน, มิ้น, ต้น, ฟ้า', teams: '2' },
       roll: { sides: '20', count: '2' },
       choose: { choices: 'กะเพราหมูกรอบ, ชาบูหม้อไฟ, ซูชิแซลมอน, ส้มตำไก่ย่าง' },
       weather: { city: 'กรุงเทพ' },
       crypto: { symbol: 'BTC' },
-      translate: { text: 'Hello everyone, welcome to our awesome Discord community!', to: 'th' },
+      translate: { text: 'Companionship and capability should never be at odds!', to: 'th' },
       calc: { expression: '(1480 + 10%) / 4' },
     };
 
@@ -1020,8 +1191,21 @@
     let commandsList = [];
     let currentCommand = null;
     let activeModalCustomId = null;
+    let activeModalOriginMsgId = null;
     const messageStore = new Map();
     let msgCounter = 1;
+
+    // โหลดค่าตั้งค่าทดสอบ AI จาก localStorage
+    function getStudioAiConfig() {
+      try {
+        const raw = localStorage.getItem('astrbot_studio_ai_cfg');
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return parsed?.apiKey ? parsed : null;
+      } catch {
+        return null;
+      }
+    }
 
     const endpointUrlEl = document.getElementById('endpointUrlText');
     const fullEndpointUrl = `${window.location.origin}/api/interactions`;
@@ -1041,7 +1225,6 @@
         alert('กรุณาวาง Application ID ของบอทก่อนครับ');
         return null;
       }
-      // Permissions: Manage Roles + Manage/Create/Send Threads + Send Messages + Embed Links + Use Slash Commands
       return `https://discord.com/oauth2/authorize?client_id=${encodeURIComponent(
         appId
       )}&permissions=397555330112&scope=bot%20applications.commands`;
@@ -1085,8 +1268,8 @@
           statusBox.className = 'reg-status ok';
           statusBox.textContent =
             data.scope === 'guild'
-              ? `✅ อัปเดตสำเร็จครบ ${data.count} คำสั่งเข้าเซิร์ฟเวอร์ (${data.guildId}) แล้ว! เปิด Discord พิมพ์ / ได้ทันที!`
-              : `✅ อัปเดตแบบ Global สำเร็จครบ ${data.count} คำสั่ง! เปิด Discord พิมพ์ / ได้เลย (อาจใช้เวลาซิงค์ 1-2 นาที)`;
+              ? `✅ ซิงค์สำเร็จครบ ${data.count} คำสั่งเข้าเซิร์ฟเวอร์ (${data.guildId}) แล้ว! ไปพิมพ์ /ai ใน Discord ได้เลย!`
+              : `✅ ซิงค์แบบ Global สำเร็จครบ ${data.count} คำสั่ง! เปิด Discord พิมพ์ /ai ได้เลย!`;
         } else {
           statusBox.className = 'reg-status err';
           statusBox.textContent = `❌ ${data.error || 'ลงทะเบียนไม่สำเร็จ กรุณาตรวจสอบค่าตัวแปรบน Vercel'}`;
@@ -1100,27 +1283,88 @@
       }
     });
 
-    // Tabs
+    // Tabs Navigation
     const tabSimBtn = document.getElementById('tabSimBtn');
+    const tabStudioBtn = document.getElementById('tabStudioBtn');
     const tabGuideBtn = document.getElementById('tabGuideBtn');
     const simulatorView = document.getElementById('simulatorView');
+    const studioView = document.getElementById('studioView');
     const guideView = document.getElementById('guideView');
     const viewHeaderTitle = document.getElementById('viewHeaderTitle');
 
-    tabSimBtn.addEventListener('click', () => {
-      tabSimBtn.classList.add('active');
-      tabGuideBtn.classList.remove('active');
-      simulatorView.style.display = 'flex';
-      guideView.style.display = 'none';
-      viewHeaderTitle.textContent = 'ทดลองคำสั่งบอทสด (24 Commands + Modals Simulator)';
+    function activateTab(tabName) {
+      tabSimBtn.classList.toggle('active', tabName === 'sim');
+      tabStudioBtn.classList.toggle('active', tabName === 'studio');
+      tabGuideBtn.classList.toggle('active', tabName === 'guide');
+      simulatorView.style.display = tabName === 'sim' ? 'flex' : 'none';
+      studioView.style.display = tabName === 'studio' ? 'block' : 'none';
+      guideView.style.display = tabName === 'guide' ? 'block' : 'none';
+
+      if (tabName === 'sim') viewHeaderTitle.textContent = 'ห้องทดลองแชท & AstrBot AI Simulator';
+      if (tabName === 'studio') viewHeaderTitle.textContent = 'ตั้งค่าสมองกล AI & บุคลิก (AstrBot Studio)';
+      if (tabName === 'guide') viewHeaderTitle.textContent = 'ทิปส์การตั้งค่ายศ (Self-Roles) & ระบบตั๋ว';
+    }
+
+    tabSimBtn.addEventListener('click', () => activateTab('sim'));
+    tabStudioBtn.addEventListener('click', () => activateTab('studio'));
+    tabGuideBtn.addEventListener('click', () => activateTab('guide'));
+    document.getElementById('aiBrainBadge').addEventListener('click', () => activateTab('studio'));
+
+    // AI Studio Save / Clear / Persona Quick Try
+    const savedCfg = getStudioAiConfig();
+    if (savedCfg) {
+      document.getElementById('studioProvider').value = savedCfg.provider || 'gemini';
+      document.getElementById('studioModel').value = savedCfg.model || '';
+      document.getElementById('studioApiKey').value = savedCfg.apiKey || '';
+    }
+
+    document.getElementById('saveStudioConfigBtn').addEventListener('click', () => {
+      const provider = document.getElementById('studioProvider').value;
+      const model = document.getElementById('studioModel').value.trim();
+      const apiKey = document.getElementById('studioApiKey').value.trim();
+      const box = document.getElementById('studioSaveStatus');
+
+      if (provider !== 'pollinations' && apiKey) {
+        localStorage.setItem('astrbot_studio_ai_cfg', JSON.stringify({ provider, model, apiKey }));
+        document.getElementById('aiBrainText').textContent = `AI: ${provider.toUpperCase()} (Custom Key)`;
+        box.className = 'reg-status ok';
+        box.textContent = `✅ บันทึกคีย์ ${provider.toUpperCase()} สำหรับทดสอบแล้ว! กำลังพาไปทดลอง /ai...`;
+      } else {
+        localStorage.removeItem('astrbot_studio_ai_cfg');
+        document.getElementById('aiBrainText').textContent = 'AI: AstrBot Free AI';
+        box.className = 'reg-status ok';
+        box.textContent = '✅ ใช้โหมด AstrBot Free AI (ไม่ต้องใช้ Key) พร้อมทดสอบ /ai ทันที!';
+      }
+
+      setTimeout(() => {
+        const aiCmd = commandsList.find((c) => c.name === 'ai');
+        if (aiCmd) {
+          activateTab('sim');
+          selectCommand(aiCmd, false);
+        }
+      }, 650);
     });
 
-    tabGuideBtn.addEventListener('click', () => {
-      tabGuideBtn.classList.add('active');
-      tabSimBtn.classList.remove('active');
-      simulatorView.style.display = 'none';
-      guideView.style.display = 'block';
-      viewHeaderTitle.textContent = 'ทิปส์การตั้งค่ายศ (Self-Roles) & ระบบตั๋ว';
+    document.getElementById('clearStudioConfigBtn').addEventListener('click', () => {
+      localStorage.removeItem('astrbot_studio_ai_cfg');
+      document.getElementById('studioProvider').value = 'pollinations';
+      document.getElementById('studioModel').value = '';
+      document.getElementById('studioApiKey').value = '';
+      const box = document.getElementById('studioSaveStatus');
+      box.className = 'reg-status ok';
+      box.textContent = '🧹 ล้างคีย์ทดสอบแล้ว (สลับกลับเป็นโหมด Free AI มาตรฐาน)';
+    });
+
+    document.querySelectorAll('.persona-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        const personaKey = card.dataset.tryPersona;
+        const aiCmd = commandsList.find((c) => c.name === 'ai');
+        if (!aiCmd) return;
+        DEFAULT_OPTION_VALUES.ai.persona = personaKey;
+        activateTab('sim');
+        selectCommand(aiCmd, false);
+        executeSelectedCommand();
+      });
     });
 
     document.getElementById('clearChatBtn').addEventListener('click', () => {
@@ -1139,6 +1383,13 @@
 
     function formatDiscordMarkdown(text) {
       let html = escapeHtml(text);
+      // Fenced code blocks ```lang ... ```
+      html = html.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_, _lang, code) => {
+        return `<div class="code-block">${code}</div>`;
+      });
+      // Headings ###
+      html = html.replace(/^###\s+(.+)$/gm, '<strong>$1</strong>');
+      // Timestamps
       html = html.replace(/&lt;t:(\d+)(?::([A-Za-z]))?&gt;/g, (_, sec, style) => {
         const d = new Date(Number(sec) * 1000);
         const formatted =
@@ -1147,6 +1398,7 @@
             : d.toLocaleDateString('th-TH', { year: 'numeric', month: 'short', day: 'numeric' });
         return `<span class="timestamp-tag">🕒 ${escapeHtml(formatted)}</span>`;
       });
+      // Role & User mentions
       html = html.replace(/&lt;@&amp;([^&]+)&gt;/g, (_, roleId) => {
         return `<span class="mention">@${escapeHtml(roleId)}</span>`;
       });
@@ -1154,6 +1406,7 @@
         const name = id === DEMO_USER.id ? DEMO_USER.global_name : `user_${id.slice(-4)}`;
         return `<span class="mention">@${escapeHtml(name)}</span>`;
       });
+      // Inline code & bold
       html = html.replace(/`([^`\n]+)`/g, '<code>$1</code>');
       html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
       return html;
@@ -1195,6 +1448,9 @@
           if (emb.thumbnail?.url) {
             out += `<img class="embed-thumb" src="${escapeHtml(emb.thumbnail.url)}" alt="avatar" />`;
           }
+          if (emb.image?.url) {
+            out += `<img class="embed-image" src="${escapeHtml(emb.image.url)}" alt="AI Generated Artwork" loading="lazy" />`;
+          }
           if (emb.footer?.text) {
             out += `<div class="embed-footer">${escapeHtml(emb.footer.text)}</div>`;
           }
@@ -1227,8 +1483,9 @@
       return out;
     }
 
-    function openSimulatedModal(modalData) {
+    function openSimulatedModal(modalData, originMessageId = null) {
       activeModalCustomId = modalData.custom_id;
+      activeModalOriginMsgId = originMessageId;
       document.getElementById('discordModalTitle').textContent = modalData.title || 'แบบฟอร์ม';
       const bodyEl = document.getElementById('discordModalBody');
       bodyEl.innerHTML = '';
@@ -1258,6 +1515,7 @@
     document.getElementById('discordModalCancel').addEventListener('click', () => {
       document.getElementById('modalBackdrop').classList.remove('open');
       activeModalCustomId = null;
+      activeModalOriginMsgId = null;
     });
 
     document.getElementById('discordModalForm').addEventListener('submit', async (e) => {
@@ -1271,8 +1529,10 @@
       }));
 
       const customId = activeModalCustomId;
+      const originData = activeModalOriginMsgId ? messageStore.get(activeModalOriginMsgId) : null;
       document.getElementById('modalBackdrop').classList.remove('open');
       activeModalCustomId = null;
+      activeModalOriginMsgId = null;
 
       const res = await fetch('/api/simulate', {
         method: 'POST',
@@ -1283,10 +1543,12 @@
           guild_id: '1200000000000000000',
           channel_id: '1200000000000000001',
           member: { user: DEMO_USER, roles: ['member'] },
+          message: originData ? { embeds: originData.embeds || [] } : undefined,
           data: {
             custom_id: customId,
             components: modalComponents,
           },
+          _aiConfig: getStudioAiConfig(),
         }),
       });
 
@@ -1310,12 +1572,12 @@
       const headerCmd = commandUsed
         ? `<div class="interaction-line">
              <span>🙋 <strong>${escapeHtml(DEMO_USER.global_name)}</strong> ใช้</span>
-             <span class="interaction-cmd">${escapeHtml(commandUsed.startsWith('modal:') ? '📋 ส่งฟอร์ม Modal' : `/${commandUsed}`)}</span>
+             <span class="interaction-cmd">${escapeHtml(commandUsed.startsWith('modal:') ? '💬 ถามต่อเนื่อง (Modal)' : `/${commandUsed}`)}</span>
            </div>`
         : '';
 
       wrapper.innerHTML = `
-        <div class="msg-avatar">🤖</div>
+        <div class="msg-avatar">✨</div>
         <div class="msg-body">
           ${headerCmd}
           <div class="msg-header">
@@ -1352,40 +1614,54 @@
       const customId = btn.dataset.customId;
       const existingData = messageStore.get(messageId) || {};
 
-      const res = await fetch('/api/simulate', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          id: String(Date.now()),
-          type: 3, // MESSAGE_COMPONENT
-          guild_id: '1200000000000000000',
-          channel_id: '1200000000000000001',
-          member: {
-            user: DEMO_USER,
-            roles: ['role_member'],
-            joined_at: '2025-01-15T08:30:00.000Z',
-          },
-          data: {
-            component_type: 2,
-            custom_id: customId,
-          },
-          message: {
-            id: messageId,
-            embeds: existingData.embeds || [],
-            components: existingData.components || [],
-          },
-        }),
-      });
+      const oldLabel = btn.textContent;
+      btn.disabled = true;
+      if (customId.startsWith('ai:restyle:')) {
+        btn.textContent = '⏳ AI กำลังเรียบเรียงใหม่...';
+      }
 
-      if (!res.ok) return;
-      const reply = await res.json();
+      try {
+        const res = await fetch('/api/simulate', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            id: String(Date.now()),
+            type: 3, // MESSAGE_COMPONENT
+            guild_id: '1200000000000000000',
+            channel_id: '1200000000000000001',
+            member: {
+              user: DEMO_USER,
+              roles: ['role_member'],
+              joined_at: '2025-01-15T08:30:00.000Z',
+            },
+            data: {
+              component_type: 2,
+              custom_id: customId,
+            },
+            message: {
+              id: messageId,
+              embeds: existingData.embeds || [],
+              components: existingData.components || [],
+            },
+            _aiConfig: getStudioAiConfig(),
+          }),
+        });
 
-      if (reply.type === 9 && reply.data) {
-        openSimulatedModal(reply.data);
-      } else if (reply.type === 7) {
-        updateBotMessage(messageId, reply.data);
-      } else if (reply.type === 4) {
-        appendBotMessage({ commandUsed: null, data: reply.data });
+        if (!res.ok) return;
+        const reply = await res.json();
+
+        if (reply.type === 9 && reply.data) {
+          openSimulatedModal(reply.data, messageId);
+        } else if (reply.type === 7) {
+          updateBotMessage(messageId, reply.data);
+        } else if (reply.type === 4) {
+          appendBotMessage({ commandUsed: null, data: reply.data });
+        }
+      } finally {
+        if (document.body.contains(btn)) {
+          btn.disabled = false;
+          btn.textContent = oldLabel;
+        }
       }
     });
 
@@ -1451,14 +1727,19 @@
 
     async function executeSelectedCommand() {
       if (!currentCommand) return;
-      tabSimBtn.click();
+      activateTab('sim');
+
+      const submitBtn = document.getElementById('submitCmdBtn');
+      const prevBtnText = submitBtn.textContent;
+      submitBtn.disabled = true;
+      submitBtn.textContent = '⏳ กำลังคิด...';
 
       const inputs = document.querySelectorAll('#dynamicOptions .opt-input');
       const optionsPayload = [];
       const resolvedUsers = {};
       const resolvedRoles = {};
 
-      inputs.forEach((inp, idx) => {
+      inputs.forEach((inp) => {
         const val = inp.value.trim();
         if (!val) return;
         const optDef = currentCommand.options?.find((o) => o.name === inp.name);
@@ -1485,36 +1766,42 @@
       if (Object.keys(resolvedUsers).length) resolved.users = resolvedUsers;
       if (Object.keys(resolvedRoles).length) resolved.roles = resolvedRoles;
 
-      const res = await fetch('/api/simulate', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          id: '1312000000000000000',
-          type: 2, // APPLICATION_COMMAND
-          locale: 'th',
-          guild_locale: 'th',
-          guild_id: '1200000000000000000',
-          channel_id: '1200000000000000001',
-          member: {
-            user: DEMO_USER,
-            roles: ['member', 'booster'],
-            permissions: '8', // Administrator in simulator
-            joined_at: '2025-01-15T08:30:00.000Z',
-          },
-          data: {
-            name: currentCommand.name,
-            options: optionsPayload,
-            resolved: Object.keys(resolved).length ? resolved : undefined,
-          },
-        }),
-      });
+      try {
+        const res = await fetch('/api/simulate', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            id: '1312000000000000000',
+            type: 2, // APPLICATION_COMMAND
+            locale: 'th',
+            guild_locale: 'th',
+            guild_id: '1200000000000000000',
+            channel_id: '1200000000000000001',
+            member: {
+              user: DEMO_USER,
+              roles: ['member', 'booster'],
+              permissions: '8',
+              joined_at: '2025-01-15T08:30:00.000Z',
+            },
+            data: {
+              name: currentCommand.name,
+              options: optionsPayload,
+              resolved: Object.keys(resolved).length ? resolved : undefined,
+            },
+            _aiConfig: getStudioAiConfig(),
+          }),
+        });
 
-      if (!res.ok) return;
-      const reply = await res.json();
-      if (reply.type === 9 && reply.data) {
-        openSimulatedModal(reply.data);
-      } else if (reply.data) {
-        appendBotMessage({ commandUsed: currentCommand.name, data: reply.data });
+        if (!res.ok) return;
+        const reply = await res.json();
+        if (reply.type === 9 && reply.data) {
+          openSimulatedModal(reply.data);
+        } else if (reply.data) {
+          appendBotMessage({ commandUsed: currentCommand.name, data: reply.data });
+        }
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = prevBtnText;
       }
     }
 
@@ -1529,15 +1816,16 @@
         data: {
           embeds: [
             {
-              title: '🚀 ยินดีต้อนรับสู่ Discord Bot v2.0 (จัดเต็มครบ 24 คำสั่ง!)',
+              title: '✨ ยินดีต้อนรับสู่ Discord Bot v3.0 — AstrBot AI Agent Edition!',
               description: [
-                'อัปเกรดใหม่ครบทุกหมวด ลองคลิกทดสอบจากแถบด้านล่างหรือซ้ายมือได้เลย:',
-                '• **🎰 เกม & กาชา:** `/gacha` (สุ่ม 10 โรลการันตี SR+!), `/quiz`, `/team`, `/rps`',
-                '• **🛡️ ดูแลเซิร์ฟ & ฟอร์ม Popup:** `/rolepanel` (ปุ่มกดรับยศ), `/ticketpanel` (เปิดตั๋ว Modal), `/feedback`, `/announce`, `/rules`',
-                '• **🌐 ข้อมูลสดเรียลไทม์:** `/weather` (เช็คอากาศทั่วไทย/โลก), `/crypto` (ราคาเหรียญสด THB/USD), `/translate`, `/calc`',
+                'ตอนนี้บอทของคุณได้รวมพลัง **AI Agent สไตล์ AstrBot** เข้ามาไว้ในเซิร์ฟเวอร์เรียบร้อยแล้ว (รวมทั้งหมด **30 คำสั่ง!**):',
+                '• **🧠 `/ai` & `/persona`** — คุยกับ AI Agent ที่มี 5 บุคลิก (รวมถึง **🐾 เนโกะจัง ~เมี๊ยว!**) พร้อมระบบดึงข้อมูลสภาพอากาศ/ราคาคริปโต/คำนวณเลขสดอัตโนมัติ + ปุ่ม **💬 ถามต่อ**',
+                '• **🎨 `/imagine`** — เสกภาพศิลปะด้วย AI (พิมพ์บรรยายภาษาไทยได้เลย!)',
+                '• **📝 `/summarize` & 💻 `/code`** — สรุปแชทประชุมยาวๆ และผู้ช่วยเขียนโค้ดระดับโปร',
+                '• **🎰 มินิเกม & ดูแลเซิร์ฟครบชุด** — `/gacha`, `/quiz`, `/rolepanel`, `/ticketpanel`',
               ].join('\n'),
-              color: 0x5865f2,
-              footer: { text: 'กดปุ่มสีเขียวด้านซ้ายมือเพื่ออัปเดตทั้ง 24 คำสั่งเข้า Discord เซิร์ฟเวอร์จริงได้ทันที!' },
+              color: 0x7c4dff,
+              footer: { text: 'กดปุ่มสีเขียวด้านซ้ายมือเพื่ออัปเดตทั้ง 30 คำสั่งเข้า Discord เซิร์ฟเวอร์จริงได้ทันที!' },
             },
           ],
         },
@@ -1559,13 +1847,20 @@
         const badgeText = document.getElementById('serverStatusText');
         if (statusData.configured && simData.configured?.hasToken) {
           badge.classList.remove('warn');
-          badgeText.textContent = `Bot v2.0 Ready • ${simData.commands?.length || 24} คำสั่งพร้อมลุย!`;
+          badgeText.textContent = `Bot v3.0 Ready • ${simData.commands?.length || 30} คำสั่งออนไลน์!`;
         } else if (statusData.configured) {
           badge.classList.remove('warn');
           badgeText.textContent = 'Bot Ready • ตั้งค่า Public Key แล้ว';
         } else {
           badge.classList.add('warn');
-          badgeText.textContent = 'Bot Online • โหมดจำลอง (รอตั้งค่า Key)';
+          badgeText.textContent = 'โหมดจำลอง (Local Simulator)';
+        }
+
+        const localCfg = getStudioAiConfig();
+        if (localCfg?.provider) {
+          document.getElementById('aiBrainText').textContent = `AI: ${localCfg.provider.toUpperCase()} (Custom Key)`;
+        } else if (simData.ai?.providerLabel) {
+          document.getElementById('aiBrainText').textContent = `AI: ${simData.ai.providerLabel}`;
         }
 
         if (simData.applicationId) {
@@ -1607,8 +1902,8 @@
         });
 
         if (commandsList.length > 0) {
-          const gachaCmd = commandsList.find((c) => c.name === 'gacha') || commandsList[0];
-          selectCommand(gachaCmd, false);
+          const aiCmd = commandsList.find((c) => c.name === 'ai') || commandsList[0];
+          selectCommand(aiCmd, false);
         }
       } catch (err) {
         console.error('Failed to initialize dashboard:', err);

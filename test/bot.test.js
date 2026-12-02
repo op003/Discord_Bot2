@@ -33,8 +33,8 @@ function buildSignedRequest(payload, privateKey, overrideHeaders = {}) {
   });
 }
 
-test('All 24 COMMANDS obey Discord API v10 schema constraints', () => {
-  assert.equal(COMMANDS.length, 24);
+test('All 30 COMMANDS obey Discord API v10 schema constraints', () => {
+  assert.equal(COMMANDS.length, 30);
   const names = new Set();
 
   for (const cmd of COMMANDS) {
@@ -75,7 +75,7 @@ test('api/interactions verifies Ed25519 signature strictly (PING & invalid signa
     assert.equal(healthRes.status, 200);
     const healthJson = await healthRes.json();
     assert.equal(healthJson.configured, true);
-    assert.equal(healthJson.commandsCount, 24);
+    assert.equal(healthJson.commandsCount, 30);
 
     const validPingReq = buildSignedRequest({ type: 1 }, privateKey);
     const pingRes = await postInteraction(validPingReq);
@@ -149,7 +149,7 @@ test('Core slash commands return valid Discord interaction responses', async () 
   // /help + category filter button
   const help = await processInteraction({ ...baseInteraction, data: { name: 'help' } });
   assert.equal(help.type, 4);
-  assert.equal(help.data.embeds[0].fields.length, 4);
+  assert.equal(help.data.embeds[0].fields.length, 5);
 
   const helpGames = await processInteraction({
     type: 3,
@@ -387,3 +387,129 @@ test('Safe calculator (/calc) & external utilities handle expressions and fallba
   assert.equal(cryptoRes.type, 4);
   assert.ok(cryptoRes.data.embeds.length === 1);
 });
+
+test('AstrBot AI Agent commands (/ai, /persona, /imagine, /summarize, /code, /aistatus) & Deferred mode', async () => {
+  const member = { user: { id: '777', username: 'astr_fan', global_name: 'สาวกเนโกะ' } };
+
+  // 1. /persona switch via button
+  const personaSwitch = await processInteraction({
+    type: 3,
+    member,
+    data: { custom_id: 'persona:set:neko' },
+  });
+  assert.equal(personaSwitch.type, 7);
+  assert.match(personaSwitch.data.embeds[0].description, /เนโกะจัง/);
+
+  // 2. /ai in Simulator mode (direct response + auto Agent Skills for math/weather)
+  const aiDirect = await processInteraction(
+    {
+      type: 2,
+      channel_id: 'ch_1',
+      member,
+      data: {
+        name: 'ai',
+        options: [{ name: 'prompt', value: 'ช่วยคิดเลข (1000 + 10%) / 4 ให้หน่อย' }],
+      },
+    },
+    { isSimulation: true }
+  );
+  assert.equal(aiDirect.type, 4);
+  assert.match(aiDirect.data.embeds[0].title, /เนโกะจัง/);
+  assert.match(aiDirect.data.embeds[0].description, /275/);
+
+  // 3. /ai in Real Discord Deferred mode (returns type: 5 in <5ms + executes follow-up)
+  let deferredFn = null;
+  const aiDeferred = await processInteraction(
+    {
+      type: 2,
+      token: 'discord_interaction_token_xyz',
+      channel_id: 'ch_1',
+      member,
+      data: {
+        name: 'ai',
+        options: [{ name: 'prompt', value: 'สวัสดีจ้า' }],
+      },
+    },
+    {
+      isSimulation: false,
+      onDeferredFollowup: (fn) => {
+        deferredFn = fn;
+      },
+    }
+  );
+  assert.equal(aiDeferred.type, 5); // DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE
+  assert.equal(typeof deferredFn, 'function');
+  const followupPayload = await deferredFn();
+  assert.ok(followupPayload.embeds.length === 1);
+
+  // 4. Follow-up button -> Modal (type: 9) -> Modal Submit
+  const followupModal = await processInteraction({
+    type: 3,
+    member,
+    data: { custom_id: 'ai:followup:neko' },
+  });
+  assert.equal(followupModal.type, 9);
+
+  const followupReply = await processInteraction(
+    {
+      type: 5,
+      channel_id: 'ch_1',
+      member,
+      data: {
+        custom_id: 'ai:followup_submit:neko',
+        components: [
+          { type: 1, components: [{ type: 4, custom_id: 'followup_prompt', value: 'ถามต่ออีกนิดนะ!' }] },
+        ],
+      },
+    },
+    { isSimulation: true }
+  );
+  assert.equal(followupReply.type, 4);
+
+  // 5. /imagine + reroll button
+  const img = await processInteraction({
+    type: 2,
+    member,
+    data: {
+      name: 'imagine',
+      options: [
+        { name: 'prompt', value: 'cute anime cat wizard' },
+        { name: 'style', value: 'anime' },
+      ],
+    },
+  });
+  assert.equal(img.type, 4);
+  assert.match(img.data.embeds[0].image.url, /image\.pollinations\.ai/);
+
+  const imgReroll = await processInteraction({
+    type: 3,
+    member,
+    data: { custom_id: 'imagine:reroll:cute3d' },
+    message: { embeds: img.data.embeds },
+  });
+  assert.equal(imgReroll.type, 7);
+
+  // 6. /aistatus & /code & /summarize
+  const status = await processInteraction({ type: 2, member, data: { name: 'aistatus' } });
+  assert.equal(status.type, 4);
+
+  const codeRes = await processInteraction({
+    type: 2,
+    member,
+    data: {
+      name: 'code',
+      options: [{ name: 'task', value: 'เขียนฟังก์ชันบวกเลข' }, { name: 'language', value: 'JavaScript' }],
+    },
+  });
+  assert.equal(codeRes.type, 4);
+
+  const clearRes = await processInteraction({
+    type: 3,
+    channel_id: 'ch_1',
+    member,
+    data: { custom_id: 'ai:clear' },
+  });
+  assert.equal(clearRes.type, 4);
+  assert.equal(clearRes.data.flags, 64);
+});
+

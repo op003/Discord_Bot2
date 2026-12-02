@@ -1,7 +1,7 @@
 {
   "name": "discord-bot",
-  "version": "2.0.0",
-  "description": "Discord Bot v2.0 (24 Slash Commands, Interactive Buttons, Modals, Mini-Games & Live Utilities) บน Vercel",
+  "version": "3.0.0",
+  "description": "Discord Bot v3.0 — AstrBot AI Agent Edition (30 Slash Commands, AI Personas, Live Agent Skills, Modals & Mini-Games) บน Vercel",
   "type": "module",
   "main": "api/interactions.js",
   "scripts": {
@@ -12,6 +12,7 @@
     "test": "node --test test/*.test.js"
   },
   "dependencies": {
+    "@vercel/functions": "^3.12.0",
     "discord-interactions": "^4.4.0",
     "dotenv": "^16.4.5"
   },

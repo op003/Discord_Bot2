@@ -1,21 +1,60 @@
 import { verifyKey } from 'discord-interactions';
+import { waitUntil } from '@vercel/functions';
 import { processInteraction } from '../lib/bot.js';
 import { COMMANDS } from '../lib/commands.js';
+import { detectActiveAiProvider } from '../lib/ai-agent.js';
+
+/**
+ * ส่งคำตอบฉบับเต็มกลับไปแก้ไขข้อความ "กำลังคิด..." (@original) บน Discord
+ * หลังจากตอบ Deferred Response ภายใน < 5ms แล้ว
+ */
+async function sendDiscordFollowup(appId, interactionToken, payloadFactory) {
+  if (!appId || !interactionToken) return;
+  const webhookUrl = `https://discord.com/api/v10/webhooks/${encodeURIComponent(
+    appId
+  )}/${encodeURIComponent(interactionToken)}/messages/@original`;
+
+  let bodyPayload;
+  try {
+    bodyPayload = await payloadFactory();
+  } catch (err) {
+    console.error('Deferred AI task failed:', err);
+    bodyPayload = {
+      content: '⚠️ ระบบ AI ใช้เวลาประมวลผลนานเกินไปหรือขัดข้องชั่วคราว กรุณาลองใหม่อีกครั้งครับ',
+    };
+  }
+
+  try {
+    const res = await fetch(webhookUrl, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(bodyPayload),
+    });
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      console.error(`Discord follow-up PATCH failed (${res.status}):`, errText.slice(0, 200));
+    }
+  } catch (err) {
+    console.error('Discord follow-up network error:', err);
+  }
+}
 
 /**
  * GET /api/interactions
- * ใช้สำหรับเช็คสถานะของ Endpoint ผ่านเบราว์เซอร์หรือหน้า Dashboard
- * (Discord จะเรียกใช้งานจริงผ่าน POST พร้อมแนบ Ed25519 Signature)
+ * เช็คสถานะของ Endpoint และสมองกล AI ผ่านเบราว์เซอร์หรือหน้า Dashboard
  */
 export async function GET() {
   const configured = Boolean(process.env.DISCORD_PUBLIC_KEY);
+  const ai = detectActiveAiProvider();
   return Response.json({
     ok: true,
-    service: 'Discord Bot Interactions Endpoint',
+    version: '3.0.0',
+    service: 'Discord Bot Interactions Endpoint (AstrBot AI Edition)',
     configured,
     commandsCount: COMMANDS.length,
+    aiProvider: ai.label,
     message: configured
-      ? 'Endpoint พร้อมเชื่อมต่อกับ Discord Developer Portal!'
+      ? 'Endpoint + AstrBot AI Agent พร้อมเชื่อมต่อกับ Discord!'
       : 'รอการตั้งค่า Environment Variable: DISCORD_PUBLIC_KEY',
   });
 }
@@ -56,9 +95,15 @@ export async function POST(request) {
     return Response.json({ error: 'Invalid JSON payload' }, { status: 400 });
   }
 
+  let followupFactory = null;
   let responsePayload;
   try {
-    responsePayload = await processInteraction(interaction, { isSimulation: false });
+    responsePayload = await processInteraction(interaction, {
+      isSimulation: false,
+      onDeferredFollowup: (fn) => {
+        followupFactory = fn;
+      },
+    });
   } catch (err) {
     console.error('Error processing interaction:', err);
     return Response.json({
@@ -72,6 +117,18 @@ export async function POST(request) {
 
   if (!responsePayload) {
     return Response.json({ error: 'Unknown interaction type' }, { status: 400 });
+  }
+
+  // หากเป็นคำสั่ง AI ที่ใช้เวลาคิด ให้ส่งงานต่อเข้า waitUntil() ของ Vercel แล้วตอบ Deferred ทันที!
+  if (followupFactory && interaction.token) {
+    const appId = interaction.application_id || process.env.DISCORD_APPLICATION_ID?.trim();
+    const bgPromise = sendDiscordFollowup(appId, interaction.token, followupFactory);
+    try {
+      waitUntil(bgPromise);
+    } catch {
+      // fallback สำหรับสภาพแวดล้อมนอก Vercel (เช่น local dev server)
+      bgPromise.catch((e) => console.error('Background follow-up error:', e));
+    }
   }
 
   return Response.json(responsePayload, { status: 200 });
