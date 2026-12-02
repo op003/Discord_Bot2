@@ -759,7 +759,39 @@ test('Gemini & Groq API hardening: key sanitization, swapped-key auto-routing, s
     assert.equal(res.data.content, 'สวัสดีค่ะ วันนี้อากาศดีมากเลยค่ะ!');
     assert.ok(calls.some((c) => c.url.includes('api.groq.com')));
 
-    // 5. New Google Vertex AI Express Mode key (`AQ.…`) routes to aiplatform.googleapis.com/v1beta1/publishers/google/models/...
+    // 5. Dual-surface `AQ.…` key support:
+    //    (a) AI Studio `AQ.…` key succeeds directly on generativelanguage.googleapis.com (gemini-3.8-flash)
+    //    (b) Vertex Express `AQ.…` key (403 on Studio) auto-switches to aiplatform.googleapis.com and caches surface
+    process.env.GEMINI_API_KEY = 'AQ.Ab8RN6StudioKeyTest12345678901234567890';
+    delete process.env.GROQ_API_KEY;
+    let hitStudioForAq = false;
+    globalThis.fetch = async (url, init = {}) => {
+      const urlStr = String(url);
+      if (urlStr.startsWith('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent')) {
+        hitStudioForAq = true;
+        const bodyJson = JSON.parse(init.body);
+        assert.equal(bodyJson.generationConfig.temperature, undefined);
+        return new Response(
+          JSON.stringify({
+            candidates: [{ content: { role: 'model', parts: [{ text: 'AI Studio AQ. พร้อมใช้งานครับ!' }] } }],
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response('{}', { status: 404 });
+    };
+    const studioAqChat = await processInteraction(
+      {
+        type: 2,
+        channel_id: 'ch_studio_aq',
+        member: { user: { id: '998', username: 'studio_aq_user' } },
+        data: { name: 'ai', options: [{ name: 'prompt', value: 'ทดสอบคีย์ AQ. ฝั่ง Studio' }] },
+      },
+      { isSimulation: true }
+    );
+    assert.equal(hitStudioForAq, true);
+    assert.equal(studioAqChat.data.content, 'AI Studio AQ. พร้อมใช้งานค่ะ!');
+
     process.env.GEMINI_API_KEY = 'AQ.Ab8RN6VertexExpressKeyTest1234567890';
     const vertexProviders = detectConfiguredProviders();
     assert.equal(vertexProviders[0].id, 'gemini');
@@ -768,6 +800,12 @@ test('Gemini & Groq API hardening: key sanitization, swapped-key auto-routing, s
     let hitVertexEndpoint = false;
     globalThis.fetch = async (url, init = {}) => {
       const urlStr = String(url);
+      if (urlStr.includes('generativelanguage.googleapis.com')) {
+        return new Response(
+          JSON.stringify({ error: { code: 403, status: 'PERMISSION_DENIED' } }),
+          { status: 403 }
+        );
+      }
       if (urlStr.startsWith('https://aiplatform.googleapis.com/v1beta1/publishers/google/models/')) {
         hitVertexEndpoint = true;
         assert.equal(init.headers['x-goog-api-key'], 'AQ.Ab8RN6VertexExpressKeyTest1234567890');
