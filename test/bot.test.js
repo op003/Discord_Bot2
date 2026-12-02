@@ -40,8 +40,8 @@ function buildSignedRequest(payload, privateKey, overrideHeaders = {}) {
   });
 }
 
-test('All 35 COMMANDS obey Discord API v10 schema constraints', () => {
-  assert.equal(COMMANDS.length, 35);
+test('All 38 COMMANDS obey Discord API v10 schema constraints', () => {
+  assert.equal(COMMANDS.length, 38);
   const names = new Set();
 
   for (const cmd of COMMANDS) {
@@ -82,7 +82,7 @@ test('api/interactions verifies Ed25519 signature strictly (PING & invalid signa
     assert.equal(healthRes.status, 200);
     const healthJson = await healthRes.json();
     assert.equal(healthJson.configured, true);
-    assert.equal(healthJson.commandsCount, 35);
+    assert.equal(healthJson.commandsCount, 38);
 
     const validPingReq = buildSignedRequest({ type: 1 }, privateKey);
     const pingRes = await postInteraction(validPingReq);
@@ -842,6 +842,160 @@ test('Gemini & Groq API hardening: key sanitization, swapped-key auto-routing, s
     else process.env.GROQ_API_KEY = prevGroq;
   }
 });
+
+test('Kirara AI Suite: Custom Persona DIY, Maid Mode, Affection 6-Tier System & Immersive RPG', async () => {
+  const origFetch = globalThis.fetch;
+  const prevGroq = process.env.GROQ_API_KEY;
+  const prevGemini = process.env.GEMINI_API_KEY;
+
+  try {
+    delete process.env.GEMINI_API_KEY;
+    process.env.GROQ_API_KEY = 'gsk_KiraraSuiteTestKey1234567890123456789012345';
+
+    let lastSystemMsg = '';
+    globalThis.fetch = async (url, init = {}) => {
+      const urlStr = String(url);
+      if (urlStr.includes('api.groq.com')) {
+        const parsed = JSON.parse(init.body);
+        lastSystemMsg = parsed.messages.find((m) => m.role === 'system')?.content || '';
+        const userMsg = parsed.messages[parsed.messages.length - 1]?.content || '';
+        if (lastSystemMsg.includes('Game Master')) {
+          return new Response(
+            JSON.stringify({
+              choices: [
+                {
+                  message: {
+                    content:
+                      'ประตูไม้โอ๊คเปิดออกเผยให้เห็นกิลด์นักผจญภัยสุดคึกคัก คิราระยิ้มต้อนรับคุณอย่างสดใสครับ!\n[1] รับเควสต์ปราบสไลม์ในป่าแสงจันทร์\n[2] สั่งน้ำผึ้งโซดามานั่งคุยกับคิราระ\n[3] เดินไปดูป้ายประกาศภารกิจระดับ S',
+                  },
+                },
+              ],
+            }),
+            { status: 200 }
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: `ยินดีต้อนรับกลับมาครับนายท่าน! (${userMsg.slice(0, 20)})`,
+                },
+              },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response('{}', { status: 404 });
+    };
+
+    const member = { user: { id: '777001', username: 'kirara_fan', global_name: 'คุณหนูคิราระ' } };
+
+    // 1. /custom_persona without options opens Modal (every title/label <= 45 chars)
+    const modalOpen = await processInteraction({
+      type: 2,
+      member,
+      data: { name: 'custom_persona' },
+    });
+    assert.equal(modalOpen.type, 9);
+    assert.ok(modalOpen.data.title.length <= 45);
+    for (const row of modalOpen.data.components) {
+      assert.ok(row.components[0].label.length <= 45);
+    }
+
+    // 2. Submit Custom Persona Modal -> activates 'custom' persona & respects max 5 buttons/row
+    const modalSubmitted = await processInteraction({
+      type: 5,
+      member,
+      data: {
+        custom_id: 'kirara:persona_modal_submit',
+        components: [
+          { type: 1, components: [{ type: 4, custom_id: 'cp_name', value: 'มาฮิเมดจัง' }] },
+          { type: 1, components: [{ type: 4, custom_id: 'cp_call_user', value: 'นายท่านสุดหล่อ' }] },
+          { type: 1, components: [{ type: 4, custom_id: 'cp_traits', value: 'เมดสาวซึนเดเระ ขี้อ้อน ชอบทำเค้ก' }] },
+        ],
+      },
+    });
+    assert.equal(modalSubmitted.type, 4);
+    assert.match(modalSubmitted.data.embeds[0].description, /มาฮิเมดจัง/);
+    for (const row of modalSubmitted.data.components) {
+      assert.ok(row.components.length <= 5, 'Discord allows at most 5 buttons per Action Row');
+    }
+
+    // 3. Chatting with /ai uses Custom Persona + plain-text embeds: [] + female Thai voice + adds Affection!
+    const chatRes = await processInteraction(
+      {
+        type: 2,
+        channel_id: 'ch_kirara',
+        member,
+        data: { name: 'ai', options: [{ name: 'prompt', value: 'เหนื่อยจังเลยวันนี้' }] },
+      },
+      { isSimulation: true }
+    );
+    assert.equal(chatRes.type, 4);
+    assert.equal(chatRes.data.embeds.length, 0);
+    assert.match(lastSystemMsg, /มาฮิเมดจัง/);
+    assert.match(lastSystemMsg, /นายท่านสุดหล่อ/);
+    assert.doesNotMatch(chatRes.data.content, /ครับ/);
+    assert.match(chatRes.data.content, /ค่ะ/);
+
+    // 4. /affection card & headpat button increases affection points
+    const affCard = await processInteraction({
+      type: 2,
+      member,
+      data: { name: 'affection' },
+    });
+    assert.equal(affCard.type, 4);
+    assert.match(affCard.data.embeds[0].description, /คุยแชท \*\*1\*\* ครั้ง/);
+
+    const patRes = await processInteraction(
+      {
+        type: 3,
+        member,
+        data: { custom_id: 'kirara:affection:headpat' },
+      },
+      { isSimulation: true }
+    );
+    assert.equal(patRes.type, 7); // UPDATE_MESSAGE
+    assert.match(patRes.data.embeds[0].description, /ลูบหัว \*\*1\*\* ครั้ง/);
+    assert.doesNotMatch(patRes.data.embeds[0].description, /ครับ/);
+
+    // 5. /rpg starts adventure & clicking choice 1 advances Turn 1 -> Turn 2
+    const rpgStart = await processInteraction(
+      {
+        type: 2,
+        channel_id: 'ch_kirara',
+        member,
+        data: { name: 'rpg', options: [{ name: 'world', value: 'isekai' }] },
+      },
+      { isSimulation: true }
+    );
+    assert.equal(rpgStart.type, 4);
+    assert.match(rpgStart.data.embeds[0].title, /ฉากที่ 1/);
+    assert.equal(rpgStart.data.components[0].components.length, 3);
+    assert.doesNotMatch(rpgStart.data.embeds[0].description, /ครับ/);
+
+    const rpgStep2 = await processInteraction(
+      {
+        type: 3,
+        channel_id: 'ch_kirara',
+        member,
+        data: { custom_id: 'kirara:rpg_step:isekai:0' },
+      },
+      { isSimulation: true }
+    );
+    assert.equal(rpgStep2.type, 7);
+    assert.match(rpgStep2.data.embeds[0].title, /ฉากที่ 2/);
+  } finally {
+    globalThis.fetch = origFetch;
+    if (prevGemini === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = prevGemini;
+    if (prevGroq === undefined) delete process.env.GROQ_API_KEY;
+    else process.env.GROQ_API_KEY = prevGroq;
+  }
+});
+
 
 
 
