@@ -56,7 +56,20 @@ export async function POST(request) {
     return Response.json({ error: 'Invalid JSON payload' }, { status: 400 });
   }
 
-  const responsePayload = processInteraction(interaction);
+  let responsePayload;
+  try {
+    responsePayload = await processInteraction(interaction, { isSimulation: false });
+  } catch (err) {
+    console.error('Error processing interaction:', err);
+    return Response.json({
+      type: 4,
+      data: {
+        content: '❌ เกิดข้อผิดพลาดขณะประมวลผลคำสั่ง กรุณาลองใหม่อีกครั้งครับ',
+        flags: 64,
+      },
+    });
+  }
+
   if (!responsePayload) {
     return Response.json({ error: 'Unknown interaction type' }, { status: 400 });
   }

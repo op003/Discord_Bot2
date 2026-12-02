@@ -1,7 +1,7 @@
 {
   "name": "discord-bot",
-  "version": "1.1.0",
-  "description": "Discord Bot (Slash Commands & Interactive Buttons) สำหรับ deploy บน Vercel",
+  "version": "2.0.0",
+  "description": "Discord Bot v2.0 (24 Slash Commands, Interactive Buttons, Modals, Mini-Games & Live Utilities) บน Vercel",
   "type": "module",
   "main": "api/interactions.js",
   "scripts": {

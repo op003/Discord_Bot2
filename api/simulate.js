@@ -32,7 +32,7 @@ export async function POST(request) {
     return Response.json({ error: 'Invalid JSON' }, { status: 400 });
   }
 
-  const result = processInteraction(payload);
+  const result = await processInteraction(payload, { isSimulation: true });
   if (!result) {
     return Response.json({ error: 'Unsupported simulated interaction' }, { status: 400 });
   }

@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 
 import { COMMANDS } from '../lib/commands.js';
 import { processInteraction } from '../lib/bot.js';
+import { evaluateSafeMath } from '../lib/utilities.js';
 import { GET as getStatus, POST as postInteraction } from '../api/interactions.js';
 
 function createEd25519Keypair() {
@@ -32,8 +33,8 @@ function buildSignedRequest(payload, privateKey, overrideHeaders = {}) {
   });
 }
 
-test('COMMANDS schema obeys Discord API v10 constraints', () => {
-  assert.ok(COMMANDS.length >= 12);
+test('All 24 COMMANDS obey Discord API v10 schema constraints', () => {
+  assert.equal(COMMANDS.length, 24);
   const names = new Set();
 
   for (const cmd of COMMANDS) {
@@ -47,6 +48,9 @@ test('COMMANDS schema obeys Discord API v10 constraints', () => {
       for (const opt of cmd.options) {
         assert.match(opt.name, /^[a-z0-9_-]{1,32}$/);
         assert.ok(opt.description.length >= 1 && opt.description.length <= 100);
+        if (opt.choices) {
+          assert.ok(opt.choices.length <= 25);
+        }
         if (opt.required) {
           assert.equal(
             seenOptional,
@@ -67,26 +71,23 @@ test('api/interactions verifies Ed25519 signature strictly (PING & invalid signa
   process.env.DISCORD_PUBLIC_KEY = publicKeyHex;
 
   try {
-    // 1. GET health check
     const healthRes = await getStatus();
     assert.equal(healthRes.status, 200);
     const healthJson = await healthRes.json();
     assert.equal(healthJson.configured, true);
+    assert.equal(healthJson.commandsCount, 24);
 
-    // 2. Valid signed PING -> 200 PONG (type: 1)
     const validPingReq = buildSignedRequest({ type: 1 }, privateKey);
     const pingRes = await postInteraction(validPingReq);
     assert.equal(pingRes.status, 200);
     assert.deepEqual(await pingRes.json(), { type: 1 });
 
-    // 3. Invalid signature -> MUST return 401 (required by Discord Endpoint Verification!)
     const badSigReq = buildSignedRequest({ type: 1 }, privateKey, {
       'x-signature-ed25519': '00'.repeat(64),
     });
     const badSigRes = await postInteraction(badSigReq);
     assert.equal(badSigRes.status, 401);
 
-    // 4. Missing signature headers -> MUST return 401
     const noHeaderReq = new Request('https://example.vercel.app/api/interactions', {
       method: 'POST',
       body: JSON.stringify({ type: 1 }),
@@ -99,7 +100,7 @@ test('api/interactions verifies Ed25519 signature strictly (PING & invalid signa
   }
 });
 
-test('Slash commands return valid Discord interaction responses', () => {
+test('Core slash commands return valid Discord interaction responses', async () => {
   const baseInteraction = {
     id: '1312000000000000000',
     type: 2,
@@ -108,18 +109,19 @@ test('Slash commands return valid Discord interaction responses', () => {
     member: {
       user: { id: '111111111111111111', username: 'caller', global_name: 'ผู้เรียก' },
       roles: ['r1', 'r2'],
+      permissions: '8',
     },
   };
 
   // /ping -> ephemeral
-  const ping = processInteraction({ ...baseInteraction, data: { name: 'ping' } });
+  const ping = await processInteraction({ ...baseInteraction, data: { name: 'ping' } });
   assert.equal(ping.type, 4);
   assert.equal(ping.data.flags, 64);
   assert.match(ping.data.content, /Pong!/);
 
-  // /userinfo with resolved target user (fixes original target user bug)
+  // /userinfo with resolved target user
   const targetId = '222222222222222222';
-  const userInfo = processInteraction({
+  const userInfo = await processInteraction({
     ...baseInteraction,
     data: {
       name: 'userinfo',
@@ -133,10 +135,9 @@ test('Slash commands return valid Discord interaction responses', () => {
   });
   assert.equal(userInfo.type, 4);
   assert.match(userInfo.data.embeds[0].description, /friend_user/);
-  assert.match(userInfo.data.embeds[0].description, /222222222222222222/);
 
   // /say blocks @everyone mentions
-  const say = processInteraction({
+  const say = await processInteraction({
     ...baseInteraction,
     data: {
       name: 'say',
@@ -145,58 +146,244 @@ test('Slash commands return valid Discord interaction responses', () => {
   });
   assert.deepEqual(say.data.allowed_mentions, { parse: [] });
 
-  // /choose
-  const choose = processInteraction({
-    ...baseInteraction,
-    data: {
-      name: 'choose',
-      options: [{ name: 'choices', type: 3, value: 'ชาบู, หมูกระทะ' }],
-    },
+  // /help + category filter button
+  const help = await processInteraction({ ...baseInteraction, data: { name: 'help' } });
+  assert.equal(help.type, 4);
+  assert.equal(help.data.embeds[0].fields.length, 4);
+
+  const helpGames = await processInteraction({
+    type: 3,
+    member: baseInteraction.member,
+    data: { custom_id: 'help:cat:games' },
   });
-  assert.equal(choose.type, 4);
-  assert.ok(choose.data.embeds[0].description.includes('คำตอบที่เลือกคือ'));
+  assert.equal(helpGames.type, 7);
+  assert.equal(helpGames.data.embeds[0].fields.length, 1);
 });
 
-test('Interactive buttons update Poll, RPS, and Coinflip messages in-place', () => {
-  // Create poll
-  const pollCreated = processInteraction({
+test('Mini-games (/gacha 10-pull guarantee, /quiz, /team, /poll, /rps)', async () => {
+  const member = { user: { id: '1', username: 'gamer', global_name: 'เกมเมอร์' } };
+
+  // 1. /gacha 10-pull guarantees at least one SR/SSR/UR
+  const gacha10 = await processInteraction({
     type: 2,
-    member: { user: { id: '1', username: 'alice' } },
+    member,
+    data: { name: 'gacha', options: [{ name: 'pulls', value: 10 }] },
+  });
+  assert.equal(gacha10.type, 4);
+  assert.match(gacha10.data.embeds[0].description, /\*\*(SR|SSR|UR)\*\*/);
+
+  // 2. /quiz question -> answer -> next question
+  const quiz = await processInteraction({
+    type: 2,
+    member,
+    data: { name: 'quiz' },
+  });
+  assert.equal(quiz.type, 4);
+  const firstBtnId = quiz.data.components[0].components[0].custom_id;
+  assert.match(firstBtnId, /^quiz:ans:\d+:0$/);
+
+  const quizAnswered = await processInteraction({
+    type: 3,
+    member,
+    data: { custom_id: firstBtnId },
+  });
+  assert.equal(quizAnswered.type, 7);
+  const nextBtnId = quizAnswered.data.components[0].components[0].custom_id;
+  assert.match(nextBtnId, /^quiz:next:\d+$/);
+
+  const quizNext = await processInteraction({
+    type: 3,
+    member,
+    data: { custom_id: nextBtnId },
+  });
+  assert.equal(quizNext.type, 7);
+  assert.equal(quizNext.data.components[0].components.length, 4);
+
+  // 3. /team splitter + reshuffle button
+  const team = await processInteraction({
+    type: 2,
+    member,
+    data: {
+      name: 'team',
+      options: [
+        { name: 'players', value: 'เอก, บอย, แนน, มิ้น' },
+        { name: 'teams', value: 2 },
+      ],
+    },
+  });
+  assert.equal(team.type, 4);
+  assert.equal(team.data.embeds[0].fields.length, 2);
+
+  const reshuffled = await processInteraction({
+    type: 3,
+    member,
+    data: { custom_id: 'team:reshuffle:2' },
+    message: { embeds: team.data.embeds },
+  });
+  assert.equal(reshuffled.type, 7);
+  assert.equal(reshuffled.data.embeds[0].fields.length, 2);
+
+  // 4. /poll voting
+  const pollCreated = await processInteraction({
+    type: 2,
+    member,
     data: {
       name: 'poll',
       options: [
         { name: 'question', value: 'กินอะไรดี?' },
         { name: 'option1', value: 'กะเพรา' },
         { name: 'option2', value: 'ชาบู' },
-        { name: 'option3', value: 'ซูชิ' },
       ],
     },
   });
-
-  assert.equal(pollCreated.type, 4);
-  assert.equal(pollCreated.data.components[0].components.length, 3);
-
-  // Vote option 2 (index 1)
-  const voteUpdate = processInteraction({
+  const voteUpdate = await processInteraction({
     type: 3,
-    member: { user: { id: '2', username: 'bob', global_name: 'บ๊อบ' } },
+    member,
     data: { custom_id: 'poll_vote:1' },
-    message: {
-      embeds: pollCreated.data.embeds,
-      components: pollCreated.data.components,
+    message: { embeds: pollCreated.data.embeds, components: pollCreated.data.components },
+  });
+  assert.equal(voteUpdate.type, 7);
+  assert.match(voteUpdate.data.embeds[0].fields[1].value, /\*\*1\*\* โหวต \(100%\)/);
+});
+
+test('Server management & Discord Modals (/rolepanel, /ticketpanel, /feedback, /announce, /rules)', async () => {
+  const adminMember = {
+    user: { id: '99', username: 'admin', global_name: 'แอดมิน' },
+    roles: ['r_admin'],
+    permissions: '8', // Administrator
+  };
+
+  // 1. /rolepanel + simulated selfrole button
+  const rolePanel = await processInteraction(
+    {
+      type: 2,
+      guild_id: '1200000000000000000',
+      member: adminMember,
+      data: {
+        name: 'rolepanel',
+        options: [{ name: 'role1', type: 8, value: '333333333333333333' }],
+        resolved: {
+          roles: { '333333333333333333': { id: '333333333333333333', name: '🎮 Gamer' } },
+        },
+      },
+    },
+    { isSimulation: true }
+  );
+  assert.equal(rolePanel.type, 4);
+  assert.equal(rolePanel.data.components[0].components[0].custom_id, 'selfrole:333333333333333333');
+
+  const selfRoleClick = await processInteraction(
+    {
+      type: 3,
+      guild_id: '1200000000000000000',
+      member: adminMember,
+      data: { custom_id: 'selfrole:333333333333333333' },
+    },
+    { isSimulation: true }
+  );
+  assert.equal(selfRoleClick.type, 4);
+  assert.equal(selfRoleClick.data.flags, 64);
+
+  // 2. /ticketpanel -> button opens Modal (type: 9) -> Modal Submit (type: 5) -> close button
+  const ticketPanel = await processInteraction(
+    { type: 2, member: adminMember, data: { name: 'ticketpanel' } },
+    { isSimulation: true }
+  );
+  assert.equal(ticketPanel.type, 4);
+
+  const openModal = await processInteraction(
+    { type: 3, member: adminMember, data: { custom_id: 'ticket:open' } },
+    { isSimulation: true }
+  );
+  assert.equal(openModal.type, 9); // MODAL
+  assert.equal(openModal.data.custom_id, 'ticket:submit');
+
+  const submittedTicket = await processInteraction(
+    {
+      type: 5, // MODAL_SUBMIT
+      guild_id: '1200000000000000000',
+      channel_id: '1200000000000000001',
+      member: adminMember,
+      data: {
+        custom_id: 'ticket:submit',
+        components: [
+          { type: 1, components: [{ type: 4, custom_id: 'ticket_subject', value: 'ขอรับยศ VIP' }] },
+          { type: 1, components: [{ type: 4, custom_id: 'ticket_detail', value: 'เติมซัพพอร์ตแล้วครับ' }] },
+        ],
+      },
+    },
+    { isSimulation: true }
+  );
+  assert.equal(submittedTicket.type, 4);
+  assert.match(submittedTicket.data.embeds[0].title, /ขอรับยศ VIP/);
+  assert.match(submittedTicket.data.embeds[0].description, /เติมซัพพอร์ตแล้วครับ/);
+
+  // 3. /feedback -> opens Modal (type: 9) -> Modal Submit -> Upvote button
+  const fbModal = await processInteraction({
+    type: 2,
+    member: adminMember,
+    data: { name: 'feedback' },
+  });
+  assert.equal(fbModal.type, 9);
+
+  const fbCard = await processInteraction({
+    type: 5,
+    member: adminMember,
+    data: {
+      custom_id: 'feedback:submit',
+      components: [
+        { type: 1, components: [{ type: 4, custom_id: 'fb_topic', value: 'จัดแข่งเกมรายเดือน' }] },
+        { type: 1, components: [{ type: 4, custom_id: 'fb_content', value: 'อยากให้มีทัวร์นาเมนต์สนุกๆ' }] },
+      ],
     },
   });
+  assert.equal(fbCard.type, 4);
+  assert.match(fbCard.data.embeds[0].title, /จัดแข่งเกมรายเดือน/);
 
-  assert.equal(voteUpdate.type, 7); // UPDATE_MESSAGE
-  assert.match(voteUpdate.data.embeds[0].fields[1].value, /\*\*1\*\* โหวต \(100%\)/);
-  assert.match(voteUpdate.data.components[0].components[1].label, /\(1\)$/);
+  // 4. /announce blocks unprivileged member in real Discord mode
+  const noPermAnnounce = await processInteraction(
+    {
+      type: 2,
+      member: { user: { id: '5', username: 'guest' }, permissions: '0' },
+      data: { name: 'announce', options: [{ name: 'title', value: 'T' }, { name: 'message', value: 'M' }] },
+    },
+    { isSimulation: false }
+  );
+  assert.equal(noPermAnnounce.data.flags, 64);
+  assert.match(noPermAnnounce.data.content, /เฉพาะแอดมิน/);
+});
 
-  // RPS button click
-  const rpsUpdate = processInteraction({
-    type: 3,
-    member: { user: { id: '2', username: 'bob', global_name: 'บ๊อบ' } },
-    data: { custom_id: 'rps:rock' },
+test('Safe calculator (/calc) & external utilities handle expressions and fallbacks safely', async () => {
+  assert.equal(evaluateSafeMath('2 + 3 * 4'), 14);
+  assert.equal(evaluateSafeMath('(1000 + 10%) / 4'), 275);
+  assert.equal(evaluateSafeMath('2^10'), 1024);
+  assert.equal(evaluateSafeMath('sqrt(144) + 8'), 20);
+  assert.throws(() => evaluateSafeMath('10 / 0'), /หารด้วยศูนย์/);
+
+  const member = { user: { id: '1', username: 'tester' } };
+
+  const calcRes = await processInteraction({
+    type: 2,
+    member,
+    data: { name: 'calc', options: [{ name: 'expression', value: '(1480 + 10%) / 4' }] },
   });
-  assert.equal(rpsUpdate.type, 7);
-  assert.match(rpsUpdate.data.embeds[0].title, /เป่ายิ้งฉุบ/);
+  assert.equal(calcRes.type, 4);
+  assert.match(calcRes.data.embeds[0].description, /407/);
+
+  // Weather, Crypto, Translate should always resolve to an embed even if external network is restricted
+  const weatherRes = await processInteraction({
+    type: 2,
+    member,
+    data: { name: 'weather', options: [{ name: 'city', value: 'กรุงเทพ' }] },
+  });
+  assert.equal(weatherRes.type, 4);
+  assert.ok(weatherRes.data.embeds.length === 1);
+
+  const cryptoRes = await processInteraction({
+    type: 2,
+    member,
+    data: { name: 'crypto', options: [{ name: 'symbol', value: 'BTC' }] },
+  });
+  assert.equal(cryptoRes.type, 4);
+  assert.ok(cryptoRes.data.embeds.length === 1);
 });

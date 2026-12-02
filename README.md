@@ -1,115 +1,54 @@
-# 🤖 Discord Bot — Slash Commands & Interactive Buttons บน Vercel
+# 🤖 Discord Bot v2.0 (24 Slash Commands • Buttons • Modals • Vercel Serverless)
 
-บอท Discord แบบ **HTTP Interactions (Slash Commands + ปุ่มกดโต้ตอบ)** ที่ Deploy ขึ้น **Vercel** ได้ฟรี ไม่ต้องเปิดเครื่องหรือเช่า VPS ค้าง 24 ชั่วโมง พร้อมหน้า **Dashboard & ห้องจำลองแชทสด (Live Simulator)** ในตัว!
-
----
-
-## ✨ คำสั่งทั้งหมด (12 Slash Commands)
-
-| คำสั่ง | คำอธิบาย |
-|--------|----------|
-| `/ping` | เช็คสถานะและการตอบสนองของบอท (Ephemeral) |
-| `/hello` | ทักทายบอทอย่างเป็นกันเอง |
-| `/8ball [question]` | ถามลูกแก้ววิเศษทำนายดวง 🔮 |
-| `/serverinfo` | ดูข้อมูลเซิร์ฟเวอร์และช่องแชทปัจจุบัน |
-| `/userinfo [@user]` | ดูข้อมูลโปรไฟล์ผู้ใช้ วันสร้างบัญชี และยศ |
-| `/say [message]` | ให้บอทพูดข้อความแทนคุณ (ป้องกันการแท็ก `@everyone` อัตโนมัติ) |
-| `/poll [question] [option1] [option2] [option3?] [option4?]` | สร้างโพลโหวตแบบปุ่มกด นับคะแนนและแสดงหลอดเปอร์เซ็นต์สด 📊 |
-| `/roll [sides?] [count?]` | ทอยลูกเต๋าสุ่มแต้ม เช่น D6, D20, 2d20 🎲 |
-| `/coinflip` | โยนเหรียญเสี่ยงทายหัว-ก้อย พร้อมปุ่มกดโยนซ้ำ 🪙 |
-| `/choose [choices]` | ช่วยสุ่มตัดสินใจจากตัวเลือก (คั่นด้วย `,`) 🎯 |
-| `/rps` | ดวลเป่ายิ้งฉุบกับบอทผ่านปุ่มกด ✊✋✌️ |
-| `/help` | ดูรายการคำสั่งทั้งหมดแบบแบ่งหมวดหมู่ |
+โปรเจกต์ **Discord Bot ภาษาไทยเต็มรูปแบบ (v2.0)** พัฒนาด้วย Node.js ES Modules (`discord-interactions` v4) ออกแบบสำหรับรันแบบ **Serverless บน Vercel** ฟรี ตลอด 24 ชั่วโมง โดยไม่ต้องเปิดเครื่องทิ้งไว้ พร้อมหน้าเว็บ **Dashboard, ปุ่มซิงค์คำสั่งเข้า Discord ในคลิกเดียว & ห้องจำลองแชท (Simulator + Discord Modals)**!
 
 ---
 
-## 🧪 ทดสอบบอทในเครื่องทันที (ไม่ต้องใช้ Token ก็ลองเล่นบนเว็บได้!)
+## ✨ ฟีเจอร์จัดเต็มทั้ง 24 คำสั่ง (4 หมวดหมู่)
+
+### 🛠️ 1. คำสั่งทั่วไป & ข้อมูลเซิร์ฟเวอร์
+- `/ping` — เช็คสถานะของบอท
+- `/hello` — ทักทายบอท
+- `/help` — คู่มือคำสั่งทั้งหมดพร้อมปุ่มกรองหมวดหมู่แบบกดเปลี่ยนหน้าได้ทันที
+- `/serverinfo` — ดูข้อมูลเซิร์ฟเวอร์และวันก่อตั้ง
+- `/userinfo [@user]` — ดูข้อมูลโปรไฟล์ รูปอวตาร วันสร้างบัญชี และจำนวนยศ
+- `/rules` — การ์ดกฎระเบียบประจำเซิร์ฟเวอร์พร้อมปุ่มกดรับทราบกฎ
+
+### 🛡️ 2. ดูแลเซิร์ฟเวอร์, แจกยศอัตโนมัติ & ระบบฟอร์ม Popup (Discord Modals)
+- `/rolepanel [role1..4]` — สร้างแผงปุ่มกดรับยศ-ถอดยศอัตโนมัติ (Self-Role Toggle)
+- `/ticketpanel` — วางปุ่มเปิดตั๋วติดต่อแอดมิน (กดแล้วเด้งฟอร์ม Modal + สร้างห้อง Thread แยกให้อัตโนมัติ!)
+- `/feedback` — เปิดฟอร์ม Popup ส่งข้อเสนอแนะถึงเซิร์ฟเวอร์ พร้อมปุ่มโหวตเห็นด้วย
+- `/announce [title] [message] [theme]` — สร้างการ์ดประกาศทางการสำหรับแอดมิน
+- `/poll [question] [option1..4]` — สร้างโพลสำรวจความคิดเห็นพร้อมปุ่มกดโหวตนับคะแนนสด
+- `/say [message]` — ให้บอทพูดข้อความแทนคุณ (ป้องกัน `@everyone` / `@here`)
+
+### 🎮 3. มินิเกม, ตู้กาชา & กิจกรรมกลุ่ม
+- `/gacha [pulls]` — สุ่มตู้กาชาวัดดวง 1 โรล / 10 โรล (การันตี SR ขึ้นไป!) พร้อมปุ่มกดสุ่มต่อ
+- `/quiz` — เกมทายคำถามความรู้รอบตัว 4 ตัวเลือก ตรวจคำตอบทันทีพร้อมคำอธิบาย
+- `/team [players] [teams]` — สุ่มแบ่งทีมเล่นเกม 2-4 ทีมอย่างยุติธรรม พร้อมปุ่มสุ่มทีมใหม่
+- `/rps` — เป่ายิ้งฉุบกับบอทผ่านปุ่ม ✊ ค้อน / ✋ กระดาษ / ✌️ กรรไกร
+- `/8ball [question]` — ถามลูกแก้ววิเศษทำนายดวง
+- `/roll` • `/coinflip` • `/choose` — ทอยลูกเต๋า / โยนเหรียญเสี่ยงทาย / ให้บอทช่วยตัดสินใจ
+
+### 🌐 4. เครื่องมือ & ข้อมูลสดเรียลไทม์
+- `/weather [city]` — เช็คสภาพอากาศและอุณหภูมิสดทั่วไทยและทั่วโลก (Open-Meteo API)
+- `/crypto [symbol]` — เช็คราคาเหรียญคริปโตสดทั้งสกุล USD และเงินบาท THB
+- `/translate [text] [to]` — แปลภาษาด่วน (ไทย, อังกฤษ, ญี่ปุ่น, เกาหลี, จีน)
+- `/calc [expression]` — เครื่องคิดเลขด่วนและคำนวณหารค่าอาหาร เช่น `(1480 + 10%) / 4`
+
+---
+
+## 🚀 วิธีใช้งานและอัปเดตคำสั่งเข้า Discord
+
+1. เปิดหน้าเว็บ Dashboard บน Vercel ของคุณ แล้วกดปุ่มสีเขียว **"🚀 ลงทะเบียนทั้ง 24 คำสั่งเข้า Discord เลย!"** (หรือรัน `npm run register`)
+2. สำหรับระบบแจกยศ (`/rolepanel`) อย่าลืมไปที่ **Server Settings → Roles** ใน Discord แล้วลากยศของบอทให้อยู่สูงกว่ายศที่จะนำมาแจกสมาชิก
+
+---
+
+## 🧪 รันทดสอบในเครื่อง
 
 ```bash
 npm install
+npm test
 npm run dev
 ```
-จากนั้นเปิดเบราว์เซอร์ไปที่ `http://localhost:3000` เพื่อใช้งาน **ห้องจำลองแชท Discord สด** และรันชุดทดสอบอัตโนมัติได้ด้วยคำสั่ง:
-```bash
-npm test
-```
-
----
-
-## 🚀 ขั้นตอนเชื่อมต่อบอทเข้า Discord จริง (ทำตามทีละขั้น)
-
-### ขั้นที่ 1: สร้าง Discord Application
-1. ไปที่ [Discord Developer Portal](https://discord.com/developers/applications)
-2. กด **New Application** → ตั้งชื่อบอท → กด **Create**
-3. ในหน้า **General Information** คัดลอกค่า **Application ID** และ **Public Key** เก็บไว้
-4. ไปที่เมนู **Bot** (แถบซ้าย) → กด **Reset Token** → คัดลอก **Bot Token** เก็บไว้เป็นความลับ
-
-### ขั้นที่ 2: เชิญบอทเข้าเซิร์ฟเวอร์
-- เปิดหน้าเว็บของโปรเจกต์ แล้ววาง **Application ID** ในกล่อง *"สร้างลิงก์เชิญบอท"* ได้เลย
-- หรือไปที่ **OAuth2 → URL Generator** ใน Discord Developer Portal:
-  - **Scopes**: `bot` และ `applications.commands`
-  - **Bot Permissions**: `Send Messages`, `Embed Links`, `Use Slash Commands`
-
-### ขั้นที่ 3: Deploy ขึ้น Vercel
-1. Push โค้ดขึ้น GitHub แล้ว Import เข้า [Vercel](https://vercel.com/new)
-2. ตั้งค่า **Environment Variables** บน Vercel ทั้ง 3 ตัว:
-   - `DISCORD_APPLICATION_ID` = Application ID จากขั้นที่ 1
-   - `DISCORD_PUBLIC_KEY` = Public Key จากขั้นที่ 1
-   - `DISCORD_TOKEN` = Bot Token จากขั้นที่ 1
-3. กด **Deploy** แล้วจด URL ที่ได้ เช่น `https://your-bot.vercel.app`
-
-### ขั้นที่ 4: ตั้งค่า Interactions Endpoint URL
-1. กลับไปที่ **Discord Developer Portal** → เมนู **General Information**
-2. ช่อง **Interactions Endpoint URL** ให้ใส่:
-   ```
-   https://<ชื่อโปรเจกต์ของคุณ>.vercel.app/api/interactions
-   ```
-3. กด **Save Changes** (ระบบจะตรวจสอบลายเซ็น Ed25519 อัตโนมัติและบันทึกสำเร็จทันที)
-
-### ขั้นที่ 5: ลงทะเบียนคำสั่ง Slash Commands
-```bash
-cp .env.example .env
-# แก้ไขไฟล์ .env ใส่ค่าจริง (แนะนำใส่ DISCORD_GUILD_ID ของเซิร์ฟทดสอบเพื่อให้คำสั่งขึ้นทันที!)
-npm run register
-```
-
----
-
-## 📁 โครงสร้างโปรเจกต์
-
-```
-├── api/
-│   ├── interactions.js       ← Webhook Endpoint หลักสำหรับ Discord (ตรวจสอบ Ed25519 Signature)
-│   └── simulate.js           ← API จำลองคำสั่งสำหรับหน้าเว็บ Dashboard
-├── lib/
-│   ├── commands.js           ← นิยามโครงสร้าง Slash Commands ทั้งหมด
-│   └── bot.js                ← ลอจิกประมวลผลคำสั่งและปุ่มกดโต้ตอบ
-├── scripts/
-│   ├── register-commands.js  ← สคริปต์ลงทะเบียนคำสั่งกับ Discord API v10
-│   └── dev-server.js         ← เซิร์ฟเวอร์จำลองการทำงานในเครื่อง
-├── test/
-│   └── bot.test.js           ← ชุดทดสอบอัตโนมัติ (Ed25519 + ทุกคำสั่ง + ปุ่มกด)
-├── index.html                ← หน้า Dashboard, ตัวสร้างลิงก์เชิญบอท และห้องจำลองแชทสด
-├── .env.example
-├── package.json
-└── vercel.json
-```
-
----
-
-## ➕ วิธีเพิ่มคำสั่งใหม่ด้วยตัวเอง
-
-1. เพิ่มนิยามคำสั่งใน `lib/commands.js`
-2. เพิ่ม `case 'ชื่อคำสั่ง':` ในฟังก์ชัน `handleSlashCommand` ที่ไฟล์ `lib/bot.js`
-3. รัน `npm test` เพื่อตรวจสอบความถูกต้อง
-4. รัน `npm run register` และ Deploy ขึ้น Vercel
-
----
-
-## ❓ แก้ไขปัญหาเบื้องต้น
-
-| อาการ | วิธีแก้ไข |
-|-------|-----------|
-| กด Save Interactions Endpoint ไม่ผ่าน | ตรวจสอบว่าใส่ `DISCORD_PUBLIC_KEY` บน Vercel ตรงกับหน้า General Information และ URL ลงท้ายด้วย `/api/interactions` |
-| พิมพ์ `/` แล้วคำสั่งยังไม่ขึ้น | รัน `npm run register` อีกครั้ง (หากใส่ `DISCORD_GUILD_ID` ใน `.env` คำสั่งจะขึ้นทันทีไม่ต้องรอแคช) |
-| เปิดลิงก์ `/api/interactions` ในเบราว์เซอร์ | หากขึ้น `"configured": true` แปลว่าพร้อมใช้งานบน Discord แล้ว! |

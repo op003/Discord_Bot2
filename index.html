@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>🤖 Discord Bot — Dashboard & Simulator</title>
+  <title>🤖 Discord Bot v2.0 — 24 Slash Commands Dashboard & Simulator</title>
   <style>
     :root {
       --bg-darkest: #1e1f22;
@@ -89,6 +89,15 @@
       letter-spacing: 0.4px;
     }
 
+    .v2-tag {
+      background: linear-gradient(135deg, #f39c12, #e74c3c);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
     .brand-sub {
       font-size: 12px;
       color: var(--text-muted);
@@ -137,7 +146,7 @@
     .layout {
       flex: 1;
       display: grid;
-      grid-template-columns: 360px 1fr;
+      grid-template-columns: 370px 1fr;
       min-height: calc(100vh - 65px);
     }
 
@@ -151,11 +160,18 @@
     .sidebar {
       background: var(--bg-sidebar);
       border-right: 1px solid #1f2023;
-      padding: 18px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
       overflow-y: auto;
+      max-height: calc(100vh - 65px);
+    }
+
+    @media (max-width: 920px) {
+      .sidebar {
+        max-height: none;
+      }
     }
 
     .panel {
@@ -258,7 +274,6 @@
       line-height: 1.5;
     }
 
-    /* Invite Generator */
     .input-field {
       width: 100%;
       background: var(--bg-input);
@@ -279,7 +294,7 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
-      max-height: 360px;
+      max-height: 340px;
       overflow-y: auto;
     }
 
@@ -292,7 +307,7 @@
       border-radius: 8px;
       background: var(--bg-sidebar);
       cursor: pointer;
-      transition: background 0.12s, transform 0.1s;
+      transition: background 0.12s;
       border: 1px solid transparent;
     }
 
@@ -323,7 +338,7 @@
       flex-shrink: 0;
     }
 
-    /* Right Main Area (Tabs + Simulator) */
+    /* Right Main Area */
     .main-area {
       background: var(--bg-chat);
       display: flex;
@@ -333,7 +348,7 @@
 
     @media (max-width: 920px) {
       .main-area {
-        height: 680px;
+        height: 720px;
       }
     }
 
@@ -345,6 +360,7 @@
       justify-content: space-between;
       gap: 12px;
       background: var(--bg-chat);
+      flex-wrap: wrap;
     }
 
     .channel-title {
@@ -365,6 +381,7 @@
     .tab-buttons {
       display: flex;
       gap: 6px;
+      flex-wrap: wrap;
     }
 
     .tab-btn {
@@ -418,10 +435,6 @@
       flex-shrink: 0;
     }
 
-    .msg-avatar.user {
-      background: #23a55a;
-    }
-
     .msg-body {
       flex: 1;
       min-width: 0;
@@ -438,7 +451,6 @@
 
     .interaction-cmd {
       background: rgba(88, 101, 242, 0.2);
-      color: #99aab5;
       color: #c9cdfb;
       padding: 1px 6px;
       border-radius: 4px;
@@ -502,7 +514,7 @@
       border-left: 4px solid var(--blurple);
       border-radius: 4px;
       padding: 12px 16px;
-      max-width: 520px;
+      max-width: 560px;
       display: grid;
       grid-template-columns: 1fr auto;
       gap: 12px;
@@ -524,9 +536,13 @@
 
     .embed-fields {
       margin-top: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+    }
+
+    .embed-field-full {
+      grid-column: 1 / -1;
     }
 
     .embed-field-name {
@@ -576,12 +592,17 @@
       transition: filter 0.12s, transform 0.06s;
     }
 
-    .discord-btn:hover {
+    .discord-btn:hover:not(:disabled) {
       filter: brightness(1.1);
     }
 
-    .discord-btn:active {
+    .discord-btn:active:not(:disabled) {
       transform: translateY(1px);
+    }
+
+    .discord-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
     }
 
     .discord-btn.style-1 { background: var(--blurple); }
@@ -683,6 +704,86 @@
       outline: none;
     }
 
+    .opt-input option {
+      background: var(--bg-darkest);
+      color: var(--text-bright);
+    }
+
+    /* Discord Modal Overlay (Type 9 -> Type 5) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .discord-modal {
+      background: var(--bg-chat);
+      border-radius: 10px;
+      width: 100%;
+      max-width: 460px;
+      border: 1px solid #1e1f22;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.6);
+      overflow: hidden;
+    }
+
+    .discord-modal-header {
+      padding: 16px 20px 10px;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-bright);
+    }
+
+    .discord-modal-body {
+      padding: 10px 20px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-normal);
+      margin-bottom: 6px;
+    }
+
+    .modal-field input,
+    .modal-field textarea {
+      width: 100%;
+      background: var(--bg-darkest);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-bright);
+      border-radius: 6px;
+      padding: 10px;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .modal-field textarea {
+      min-height: 96px;
+      resize: vertical;
+    }
+
+    .discord-modal-footer {
+      background: var(--bg-sidebar);
+      padding: 14px 20px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
     /* Setup Guide View */
     .guide-view {
       display: none;
@@ -697,7 +798,7 @@
       padding: 20px;
       margin-bottom: 16px;
       border: 1px solid var(--border-subtle);
-      max-width: 780px;
+      max-width: 800px;
     }
 
     .guide-card h3 {
@@ -720,17 +821,6 @@
       color: #00a8fc;
       font-family: monospace;
     }
-
-    .pre-code {
-      background: var(--bg-darkest);
-      padding: 12px 14px;
-      border-radius: 8px;
-      font-family: monospace;
-      font-size: 13px;
-      color: #b5bac1;
-      margin-top: 10px;
-      overflow-x: auto;
-    }
   </style>
 </head>
 <body>
@@ -739,9 +829,9 @@
       <div class="bot-avatar">🤖</div>
       <div>
         <div class="brand-title">
-          Discord Bot <span class="app-tag">APP</span>
+          Discord Bot <span class="app-tag">APP</span> <span class="v2-tag">v2.0 • 24 คำสั่ง</span>
         </div>
-        <div class="brand-sub">Slash Commands & Interactive Buttons • Serverless บน Vercel</div>
+        <div class="brand-sub">มินิเกม • ตู้กาชา • แจกยศอัตโนมัติ • ระบบตั๋ว/Modal • อากาศ & คริปโตสด</div>
       </div>
     </div>
     <div class="status-group">
@@ -757,37 +847,7 @@
     <aside class="sidebar">
       <div class="panel">
         <div class="panel-title">
-          <span>🔗 Interactions Endpoint URL</span>
-        </div>
-        <div class="endpoint-box">
-          <span class="endpoint-url" id="endpointUrlText">/api/interactions</span>
-          <button class="btn-sm" id="copyEndpointBtn" type="button">คัดลอก</button>
-        </div>
-        <p class="hint">
-          นำ URL นี้ไปวางในช่อง <strong>Interactions Endpoint URL</strong> บนหน้า General Information ของ Discord Developer Portal
-        </p>
-      </div>
-
-      <div class="panel">
-        <div class="panel-title">
-          <span>✨ สร้างลิงก์เชิญบอท (Invite URL)</span>
-        </div>
-        <input
-          type="text"
-          id="appIdInput"
-          class="input-field"
-          placeholder="วาง Application ID ของคุณที่นี่..."
-        />
-        <div style="display:flex; gap:8px; margin-top:8px;">
-          <button class="btn-sm" id="openInviteBtn" type="button" style="flex:1;">เปิดลิงก์เชิญบอทเข้าเซิร์ฟ</button>
-          <button class="btn-sm secondary" id="copyInviteBtn" type="button">คัดลอกลิงก์</button>
-        </div>
-        <p class="hint">ตั้งค่า Scopes: <code>bot</code> + <code>applications.commands</code> ให้อัตโนมัติ</p>
-      </div>
-
-      <div class="panel">
-        <div class="panel-title">
-          <span>⚡ ลงทะเบียนคำสั่งเข้า Discord</span>
+          <span>⚡ อัปเดตคำสั่งเข้า Discord ทันที</span>
         </div>
         <input
           type="text"
@@ -799,20 +859,49 @@
           class="btn-sm success"
           id="registerCmdsBtn"
           type="button"
-          style="width:100%; margin-top:8px; padding:9px 12px; font-size:13px;"
+          style="width:100%; margin-top:8px; padding:10px 12px; font-size:13px;"
         >
-          🚀 ลงทะเบียนทั้ง 12 คำสั่งเข้า Discord เลย!
+          🚀 ลงทะเบียนทั้ง 24 คำสั่งเข้า Discord เลย!
         </button>
         <div id="registerStatusBox" class="reg-status"></div>
         <p class="hint">
-          กดปุ่มนี้ได้เลยโดยไม่ต้องเปิด Terminal! (เว้นว่าง Server ID = ลงทะเบียนแบบ Global ใช้ได้ทุกเซิร์ฟเวอร์)
+          กดปุ่มนี้เพื่อซิงค์คำสั่งชุดใหม่ล่าสุดเข้า Discord ได้ทันทีโดยไม่ต้องเปิด Terminal!
         </p>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">
+          <span>✨ ลิงก์เชิญบอท / อัปเดตสิทธิ์ (v2.0)</span>
+        </div>
+        <input
+          type="text"
+          id="appIdInput"
+          class="input-field"
+          placeholder="วาง Application ID ของคุณที่นี่..."
+        />
+        <div style="display:flex; gap:8px; margin-top:8px;">
+          <button class="btn-sm" id="openInviteBtn" type="button" style="flex:1;">เชิญบอท / อัปเดตสิทธิ์ยศ & เธรด</button>
+          <button class="btn-sm secondary" id="copyInviteBtn" type="button">คัดลอก</button>
+        </div>
+        <p class="hint">
+          รวมสิทธิ์ <code>Manage Roles</code> (สำหรับ <code>/rolepanel</code>) และ <code>Threads</code> (สำหรับ <code>/ticketpanel</code>) แล้ว!
+        </p>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">
+          <span>🔗 Interactions Endpoint URL</span>
+        </div>
+        <div class="endpoint-box">
+          <span class="endpoint-url" id="endpointUrlText">/api/interactions</span>
+          <button class="btn-sm secondary" id="copyEndpointBtn" type="button">คัดลอก</button>
+        </div>
       </div>
 
       <div class="panel" style="flex:1; display:flex; flex-direction:column;">
         <div class="panel-title">
-          <span>📜 คำสั่งทั้งหมด (<span id="cmdCount">12</span>)</span>
-          <span style="font-size:11px; text-transform:none;">คลิกเพื่อทดสอบ</span>
+          <span>📜 คำสั่งทั้งหมด (<span id="cmdCount">24</span>)</span>
+          <span style="font-size:11px; text-transform:none;">คลิกเพื่อทดลอง</span>
         </div>
         <div class="cmd-list" id="sidebarCmdList"></div>
       </div>
@@ -823,12 +912,12 @@
       <div class="channel-header">
         <div class="channel-title">
           <span class="hash">#</span>
-          <span id="viewHeaderTitle">ทดลองคำสั่งบอทสด (Simulator)</span>
+          <span id="viewHeaderTitle">ทดลองคำสั่งบอทสด (24 Commands + Modals Simulator)</span>
         </div>
         <div class="tab-buttons">
           <button class="tab-btn active" id="tabSimBtn" type="button">💬 ห้องจำลองแชท</button>
-          <button class="tab-btn" id="tabGuideBtn" type="button">🚀 คู่มือติดตั้งขึ้น Discord จริง</button>
-          <button class="tab-btn" id="clearChatBtn" type="button" title="ล้างข้อความในห้องจำลอง">🗑️ ล้างแชท</button>
+          <button class="tab-btn" id="tabGuideBtn" type="button">🛡️ ทิปส์ตั้งค่ายศ & ระบบตั๋ว</button>
+          <button class="tab-btn" id="clearChatBtn" type="button">🗑️ ล้างแชท</button>
         </div>
       </div>
 
@@ -839,7 +928,7 @@
         <div class="composer">
           <div class="quick-bar" id="quickChips"></div>
           <form class="command-form" id="cmdForm">
-            <span class="selected-cmd-badge" id="selectedCmdBadge">/ping</span>
+            <span class="selected-cmd-badge" id="selectedCmdBadge">/gacha</span>
             <div id="dynamicOptions" style="display:flex; flex-wrap:wrap; gap:8px; flex:1;"></div>
             <button type="submit" class="btn-sm" style="padding:8px 16px; font-size:13px;">ส่งคำสั่ง ↵</button>
           </form>
@@ -849,55 +938,77 @@
       <!-- Setup Guide View -->
       <div class="guide-view" id="guideView">
         <div class="guide-card">
-          <h3>ขั้นตอนที่ 1: สร้างแอปบอทใน Discord Developer Portal</h3>
+          <h3>🎉 วิธีอัปเดตคำสั่งใหม่ทั้ง 24 คำสั่งเข้าเซิร์ฟเวอร์ของคุณ</h3>
           <ol>
-            <li>เปิด <a href="https://discord.com/developers/applications" target="_blank" rel="noopener" style="color:#00a8fc;">Discord Developer Portal</a> แล้วกด <strong>New Application</strong></li>
-            <li>ในหน้า <strong>General Information</strong> ให้คัดลอกค่า <code>APPLICATION ID</code> และ <code>PUBLIC KEY</code> เก็บไว้</li>
-            <li>ไปที่เมนู <strong>Bot</strong> ด้านซ้าย → กด <strong>Reset Token</strong> แล้วคัดลอก <code>DISCORD_TOKEN</code> เก็บไว้เป็นความลับ</li>
+            <li>กดปุ่มสีเขียว <strong>🚀 ลงทะเบียนทั้ง 24 คำสั่งเข้า Discord เลย!</strong> ที่แถบด้านซ้ายมือ (หากต้องการให้คำสั่งขึ้นใน 1 วินาที ให้วางเลข Server ID ของคุณในช่องด้านบนก่อนกด)</li>
+            <li>สำหรับฟีเจอร์ใหม่ <code>/rolepanel</code> (แจกยศอัตโนมัติ) และ <code>/ticketpanel</code> (เปิดห้องเธรดตั๋วซัพพอร์ต) แนะนำให้กดปุ่ม <strong>เชิญบอท / อัปเดตสิทธิ์ยศ & เธรด</strong> ซ้ำอีกครั้งเข้าเซิร์ฟเวอร์เดิม เพื่อให้บอทได้รับสิทธิ์ <code>Manage Roles</code> และ <code>Create Private Threads</code></li>
           </ol>
         </div>
 
         <div class="guide-card">
-          <h3>ขั้นตอนที่ 2: Deploy ขึ้น Vercel และตั้งค่า Environment Variables</h3>
-          <ol>
-            <li>นำโปรเจกต์นี้ Deploy ขึ้น Vercel และตั้งค่า Environment Variables ทั้ง 3 ตัว:
-              <ul>
-                <li><code>DISCORD_APPLICATION_ID</code> — Application ID ของบอท</li>
-                <li><code>DISCORD_PUBLIC_KEY</code> — Public Key สำหรับตรวจลายเซ็น Ed25519</li>
-                <li><code>DISCORD_TOKEN</code> — Bot Token</li>
-              </ul>
-            </li>
-            <li>เมื่อ Deploy เสร็จ ให้คัดลอก URL <code>https://ชื่อเว็บของคุณ.vercel.app/api/interactions</code> ไปวางในช่อง <strong>Interactions Endpoint URL</strong> บนหน้า General Information ของ Discord แล้วกด <strong>Save Changes</strong></li>
-          </ol>
+          <h3>🏷️ เคล็ดลับสำคัญสำหรับระบบแจกยศอัตโนมัติ (<code>/rolepanel</code>)</h3>
+          <ul>
+            <li>ใน Discord ไปที่ <strong>Server Settings → Roles (บทบาท)</strong></li>
+            <li><strong>ลากยศของบอท (Bot Role) ให้อยู่สูงกว่ายศที่จะนำมาแจกสมาชิก</strong> (กฎของ Discord กำหนดว่าบอทจะมอบยศที่อยู่ต่ำกว่ายศตัวเองได้เท่านั้น)</li>
+            <li>จากนั้นพิมพ์ <code>/rolepanel</code> เลือกยศสูงสุด 4 ยศ แล้วส่งได้เลย! สมาชิกกดปุ่มครั้งแรกเพื่อรับยศ กดซ้ำเพื่อถอดยศได้ทันที</li>
+          </ul>
         </div>
 
         <div class="guide-card">
-          <h3>ขั้นตอนที่ 3: ลงทะเบียน Slash Commands (ทำครั้งเดียว หรือเมื่อเพิ่มคำสั่งใหม่)</h3>
-          <p style="font-size:14px; color:var(--text-normal);">คัดลอกไฟล์ <code>.env.example</code> เป็น <code>.env</code> ใส่ค่าจริง แล้วรันคำสั่ง:</p>
-          <div class="pre-code">cp .env.example .env
-npm install
-npm run register</div>
-          <p class="hint" style="margin-top:10px;">
-            💡 <strong>เคล็ดลับ:</strong> หากใส่ <code>DISCORD_GUILD_ID</code> (เลข ID เซิร์ฟเวอร์ทดสอบของคุณ) ในไฟล์ <code>.env</code> คำสั่งจะปรากฏในเซิร์ฟเวอร์ทันทีใน 1 วินาทีโดยไม่ต้องรอแคช!
-          </p>
+          <h3>🎫 ระบบตั๋วซัพพอร์ต (<code>/ticketpanel</code>) & กล่องรับความเห็น (<code>/feedback</code>)</h3>
+          <ul>
+            <li>พิมพ์ <code>/ticketpanel</code> ในห้องติดต่อแอดมิน บอทจะวางการ์ดพร้อมปุ่ม <strong>📩 เปิดตั๋วติดต่อแอดมิน</strong></li>
+            <li>เมื่อสมาชิกกดปุ่ม หน้าต่างฟอร์ม Popup (Discord Modal) จะเด้งขึ้นมาให้กรอกหัวข้อและรายละเอียด พอกดส่ง บอทจะเปิด <strong>Thread ห้องคุยแยก</strong> ให้โดยอัตโนมัติ!</li>
+          </ul>
         </div>
       </div>
     </main>
   </div>
 
+  <!-- Discord Modal Simulator Overlay -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <form class="discord-modal" id="discordModalForm">
+      <div class="discord-modal-header" id="discordModalTitle">แบบฟอร์ม</div>
+      <div class="discord-modal-body" id="discordModalBody"></div>
+      <div class="discord-modal-footer">
+        <button type="button" class="btn-sm secondary" id="discordModalCancel">ยกเลิก</button>
+        <button type="submit" class="btn-sm" id="discordModalSubmit">ส่งข้อมูล</button>
+      </div>
+    </form>
+  </div>
+
   <script>
     const DEFAULT_OPTION_VALUES = {
-      '8ball': { question: 'วันนี้จะมีเรื่องโชคดีเข้ามาไหม?' },
-      say: { message: 'สวัสดีทุกคน! ยินดีต้อนรับสู่เซิร์ฟเวอร์ครับ 🎉' },
-      poll: {
-        question: 'มื้อเย็นวันนี้กินอะไรกันดี?',
-        option1: 'ชาบูหม้อไฟ',
-        option2: 'หมูกระทะเยียวยาใจ',
-        option3: 'ซูชิแซลมอน',
+      '8ball': { question: 'วันนี้เปิดกาชาจะได้ระดับ UR ไหม?' },
+      say: { message: 'สวัสดีทุกคน! บอทอัปเกรดเป็น v2.0 แล้วครับ 🎉' },
+      announce: {
+        title: 'อัปเดตระบบบอทเซิร์ฟเวอร์ v2.0!',
+        message: 'ตอนนี้เซิร์ฟเวอร์ของเรามีทั้งตู้กาชา /gacha, ทายคำถาม /quiz, แจกยศ /rolepanel และเช็คอากาศ/คริปโตสดแล้ว มาลองเล่นกันได้เลย!',
+        theme: 'gold',
       },
+      poll: {
+        question: 'คืนนี้เล่นเกมอะไรกันดีทุกคน?',
+        option1: 'Valorant ตึงๆ',
+        option2: 'ROV ลงแรงค์',
+        option3: 'Minecraft สร้างบ้าน',
+      },
+      rolepanel: {
+        title: '🏷️ เลือกรับยศประจำตัวของคุณ!',
+        role1: '🎮 สายเล่นเกม',
+        role2: '🎵 สายฟังเพลง',
+        role3: '🔔 รับแจ้งเตือนข่าวสาร',
+      },
+      ticketpanel: {
+        title: '🎫 ศูนย์ช่วยเหลือ & ติดต่อทีมงาน',
+      },
+      gacha: { pulls: '10' },
+      team: { players: 'เอก, บอย, แนน, มิ้น, ต้น, ฟ้า', teams: '2' },
       roll: { sides: '20', count: '2' },
-      choose: { choices: 'ดูหนัง, เล่นเกม, นอนพักผ่อน, ออกไปคาเฟ่' },
-      userinfo: { user: '' },
+      choose: { choices: 'กะเพราหมูกรอบ, ชาบูหม้อไฟ, ซูชิแซลมอน, ส้มตำไก่ย่าง' },
+      weather: { city: 'กรุงเทพ' },
+      crypto: { symbol: 'BTC' },
+      translate: { text: 'Hello everyone, welcome to our awesome Discord community!', to: 'th' },
+      calc: { expression: '(1480 + 10%) / 4' },
     };
 
     const DEMO_USER = {
@@ -908,6 +1019,7 @@ npm run register</div>
 
     let commandsList = [];
     let currentCommand = null;
+    let activeModalCustomId = null;
     const messageStore = new Map();
     let msgCounter = 1;
 
@@ -929,9 +1041,10 @@ npm run register</div>
         alert('กรุณาวาง Application ID ของบอทก่อนครับ');
         return null;
       }
+      // Permissions: Manage Roles + Manage/Create/Send Threads + Send Messages + Embed Links + Use Slash Commands
       return `https://discord.com/oauth2/authorize?client_id=${encodeURIComponent(
         appId
-      )}&permissions=2147601408&scope=bot%20applications.commands`;
+      )}&permissions=397555330112&scope=bot%20applications.commands`;
     }
 
     document.getElementById('openInviteBtn').addEventListener('click', () => {
@@ -956,7 +1069,7 @@ npm run register</div>
 
       btn.disabled = true;
       const originalLabel = btn.textContent;
-      btn.textContent = '⏳ กำลังส่งคำสั่งไปยัง Discord...';
+      btn.textContent = '⏳ กำลังอัปเดตคำสั่งไปยัง Discord...';
       statusBox.className = 'reg-status';
       statusBox.style.display = 'none';
 
@@ -972,8 +1085,8 @@ npm run register</div>
           statusBox.className = 'reg-status ok';
           statusBox.textContent =
             data.scope === 'guild'
-              ? `✅ ลงทะเบียนสำเร็จ ${data.count} คำสั่งเข้าเซิร์ฟเวอร์ (${data.guildId}) แล้ว! เปิด Discord พิมพ์ / ได้ทันที!`
-              : `✅ ลงทะเบียนแบบ Global สำเร็จครบ ${data.count} คำสั่ง! เปิด Discord พิมพ์ / ได้เลย (อาจใช้เวลาซิงค์ 1-2 นาที)`;
+              ? `✅ อัปเดตสำเร็จครบ ${data.count} คำสั่งเข้าเซิร์ฟเวอร์ (${data.guildId}) แล้ว! เปิด Discord พิมพ์ / ได้ทันที!`
+              : `✅ อัปเดตแบบ Global สำเร็จครบ ${data.count} คำสั่ง! เปิด Discord พิมพ์ / ได้เลย (อาจใช้เวลาซิงค์ 1-2 นาที)`;
         } else {
           statusBox.className = 'reg-status err';
           statusBox.textContent = `❌ ${data.error || 'ลงทะเบียนไม่สำเร็จ กรุณาตรวจสอบค่าตัวแปรบน Vercel'}`;
@@ -999,7 +1112,7 @@ npm run register</div>
       tabGuideBtn.classList.remove('active');
       simulatorView.style.display = 'flex';
       guideView.style.display = 'none';
-      viewHeaderTitle.textContent = 'ทดลองคำสั่งบอทสด (Simulator)';
+      viewHeaderTitle.textContent = 'ทดลองคำสั่งบอทสด (24 Commands + Modals Simulator)';
     });
 
     tabGuideBtn.addEventListener('click', () => {
@@ -1007,7 +1120,7 @@ npm run register</div>
       tabSimBtn.classList.remove('active');
       simulatorView.style.display = 'none';
       guideView.style.display = 'block';
-      viewHeaderTitle.textContent = 'คู่มือเชื่อมต่อบอทเข้า Discord จริง';
+      viewHeaderTitle.textContent = 'ทิปส์การตั้งค่ายศ (Self-Roles) & ระบบตั๋ว';
     });
 
     document.getElementById('clearChatBtn').addEventListener('click', () => {
@@ -1026,7 +1139,6 @@ npm run register</div>
 
     function formatDiscordMarkdown(text) {
       let html = escapeHtml(text);
-      // Discord timestamps <t:1234567890:D>
       html = html.replace(/&lt;t:(\d+)(?::([A-Za-z]))?&gt;/g, (_, sec, style) => {
         const d = new Date(Number(sec) * 1000);
         const formatted =
@@ -1035,14 +1147,14 @@ npm run register</div>
             : d.toLocaleDateString('th-TH', { year: 'numeric', month: 'short', day: 'numeric' });
         return `<span class="timestamp-tag">🕒 ${escapeHtml(formatted)}</span>`;
       });
-      // User mentions <@12345>
+      html = html.replace(/&lt;@&amp;([^&]+)&gt;/g, (_, roleId) => {
+        return `<span class="mention">@${escapeHtml(roleId)}</span>`;
+      });
       html = html.replace(/&lt;@!?([^&]+)&gt;/g, (_, id) => {
         const name = id === DEMO_USER.id ? DEMO_USER.global_name : `user_${id.slice(-4)}`;
         return `<span class="mention">@${escapeHtml(name)}</span>`;
       });
-      // Inline code
       html = html.replace(/`([^`\n]+)`/g, '<code>$1</code>');
-      // Bold
       html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
       return html;
     }
@@ -1071,7 +1183,8 @@ npm run register</div>
           if (Array.isArray(emb.fields) && emb.fields.length > 0) {
             out += `<div class="embed-fields">`;
             for (const f of emb.fields) {
-              out += `<div>
+              const cls = f.inline ? '' : 'embed-field-full';
+              out += `<div class="${cls}">
                 <div class="embed-field-name">${formatDiscordMarkdown(f.name)}</div>
                 <div class="embed-field-val">${formatDiscordMarkdown(f.value)}</div>
               </div>`;
@@ -1096,7 +1209,8 @@ npm run register</div>
             for (const comp of row.components) {
               if (comp.type === 2) {
                 const style = comp.style || 1;
-                out += `<button type="button" class="discord-btn style-${style}" data-msg-id="${messageId}" data-custom-id="${escapeHtml(
+                const disabledAttr = comp.disabled ? 'disabled' : '';
+                out += `<button type="button" class="discord-btn style-${style}" ${disabledAttr} data-msg-id="${messageId}" data-custom-id="${escapeHtml(
                   comp.custom_id
                 )}">${escapeHtml(comp.label)}</button>`;
               }
@@ -1113,6 +1227,76 @@ npm run register</div>
       return out;
     }
 
+    function openSimulatedModal(modalData) {
+      activeModalCustomId = modalData.custom_id;
+      document.getElementById('discordModalTitle').textContent = modalData.title || 'แบบฟอร์ม';
+      const bodyEl = document.getElementById('discordModalBody');
+      bodyEl.innerHTML = '';
+
+      for (const row of modalData.components || []) {
+        for (const field of row.components || []) {
+          if (field.type === 4) {
+            const div = document.createElement('div');
+            div.className = 'modal-field';
+            const inputHtml =
+              field.style === 2
+                ? `<textarea name="${escapeHtml(field.custom_id)}" placeholder="${escapeHtml(
+                    field.placeholder || ''
+                  )}" ${field.required ? 'required' : ''}></textarea>`
+                : `<input type="text" name="${escapeHtml(field.custom_id)}" placeholder="${escapeHtml(
+                    field.placeholder || ''
+                  )}" ${field.required ? 'required' : ''} />`;
+            div.innerHTML = `<label>${escapeHtml(field.label)}</label>${inputHtml}`;
+            bodyEl.appendChild(div);
+          }
+        }
+      }
+
+      document.getElementById('modalBackdrop').classList.add('open');
+    }
+
+    document.getElementById('discordModalCancel').addEventListener('click', () => {
+      document.getElementById('modalBackdrop').classList.remove('open');
+      activeModalCustomId = null;
+    });
+
+    document.getElementById('discordModalForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!activeModalCustomId) return;
+
+      const inputs = e.currentTarget.querySelectorAll('input, textarea');
+      const modalComponents = Array.from(inputs).map((inp) => ({
+        type: 1,
+        components: [{ type: 4, custom_id: inp.name, value: inp.value }],
+      }));
+
+      const customId = activeModalCustomId;
+      document.getElementById('modalBackdrop').classList.remove('open');
+      activeModalCustomId = null;
+
+      const res = await fetch('/api/simulate', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          id: String(Date.now()),
+          type: 5, // MODAL_SUBMIT
+          guild_id: '1200000000000000000',
+          channel_id: '1200000000000000001',
+          member: { user: DEMO_USER, roles: ['member'] },
+          data: {
+            custom_id: customId,
+            components: modalComponents,
+          },
+        }),
+      });
+
+      if (!res.ok) return;
+      const reply = await res.json();
+      if (reply.data) {
+        appendBotMessage({ commandUsed: `modal:${customId}`, data: reply.data });
+      }
+    });
+
     function appendBotMessage({ commandUsed, data }) {
       const feed = document.getElementById('chatFeed');
       const messageId = `sim_msg_${msgCounter++}`;
@@ -1125,8 +1309,8 @@ npm run register</div>
 
       const headerCmd = commandUsed
         ? `<div class="interaction-line">
-             <span>🙋 <strong>${escapeHtml(DEMO_USER.global_name)}</strong> ใช้คำสั่ง</span>
-             <span class="interaction-cmd">/${escapeHtml(commandUsed)}</span>
+             <span>🙋 <strong>${escapeHtml(DEMO_USER.global_name)}</strong> ใช้</span>
+             <span class="interaction-cmd">${escapeHtml(commandUsed.startsWith('modal:') ? '📋 ส่งฟอร์ม Modal' : `/${commandUsed}`)}</span>
            </div>`
         : '';
 
@@ -1162,7 +1346,7 @@ npm run register</div>
     // Handle clicking interactive Discord buttons inside chat feed
     document.getElementById('chatFeed').addEventListener('click', async (e) => {
       const btn = e.target.closest('.discord-btn');
-      if (!btn) return;
+      if (!btn || btn.disabled) return;
 
       const messageId = btn.dataset.msgId;
       const customId = btn.dataset.customId;
@@ -1178,7 +1362,7 @@ npm run register</div>
           channel_id: '1200000000000000001',
           member: {
             user: DEMO_USER,
-            roles: ['role_member', 'role_vip'],
+            roles: ['role_member'],
             joined_at: '2025-01-15T08:30:00.000Z',
           },
           data: {
@@ -1196,8 +1380,9 @@ npm run register</div>
       if (!res.ok) return;
       const reply = await res.json();
 
-      if (reply.type === 7) {
-        // UPDATE_MESSAGE
+      if (reply.type === 9 && reply.data) {
+        openSimulatedModal(reply.data);
+      } else if (reply.type === 7) {
         updateBotMessage(messageId, reply.data);
       } else if (reply.type === 4) {
         appendBotMessage({ commandUsed: null, data: reply.data });
@@ -1233,32 +1418,47 @@ npm run register</div>
       opts.forEach((opt) => {
         const group = document.createElement('div');
         group.className = 'opt-group';
-        const defVal = defaults[opt.name] ?? '';
-        group.innerHTML = `
-          <span class="opt-label">${escapeHtml(opt.name)}${opt.required ? '*' : ''}</span>
-          <input
-            class="opt-input"
-            name="${escapeHtml(opt.name)}"
-            placeholder="${escapeHtml(opt.description)}"
-            value="${escapeHtml(defVal)}"
-            ${opt.required ? 'required' : ''}
-          />
-        `;
+        const defVal = String(defaults[opt.name] ?? '');
+
+        if (Array.isArray(opt.choices) && opt.choices.length > 0) {
+          const optionsHtml = opt.choices
+            .map(
+              (c) =>
+                `<option value="${escapeHtml(c.value)}" ${
+                  String(c.value) === defVal ? 'selected' : ''
+                }>${escapeHtml(c.name)}</option>`
+            )
+            .join('');
+          group.innerHTML = `
+            <span class="opt-label">${escapeHtml(opt.name)}${opt.required ? '*' : ''}</span>
+            <select class="opt-input" name="${escapeHtml(opt.name)}">${optionsHtml}</select>
+          `;
+        } else {
+          group.innerHTML = `
+            <span class="opt-label">${escapeHtml(opt.name)}${opt.required ? '*' : ''}</span>
+            <input
+              class="opt-input"
+              name="${escapeHtml(opt.name)}"
+              placeholder="${escapeHtml(opt.description)}"
+              value="${escapeHtml(defVal)}"
+              ${opt.required ? 'required' : ''}
+            />
+          `;
+        }
         optsContainer.appendChild(group);
       });
     }
 
     async function executeSelectedCommand() {
       if (!currentCommand) return;
-
-      // Switch to simulator tab if user clicked from sidebar while on guide tab
       tabSimBtn.click();
 
       const inputs = document.querySelectorAll('#dynamicOptions .opt-input');
       const optionsPayload = [];
       const resolvedUsers = {};
+      const resolvedRoles = {};
 
-      inputs.forEach((inp) => {
+      inputs.forEach((inp, idx) => {
         const val = inp.value.trim();
         if (!val) return;
         const optDef = currentCommand.options?.find((o) => o.name === inp.name);
@@ -1272,10 +1472,18 @@ npm run register</div>
             global_name: val.replace(/^@/, ''),
           };
           optionsPayload.push({ name: inp.name, type: 6, value: fakeUserId });
+        } else if (optDef?.type === 8) {
+          const fakeRoleId = val;
+          resolvedRoles[fakeRoleId] = { id: fakeRoleId, name: val };
+          optionsPayload.push({ name: inp.name, type: 8, value: fakeRoleId });
         } else {
           optionsPayload.push({ name: inp.name, type: 3, value: val });
         }
       });
+
+      const resolved = {};
+      if (Object.keys(resolvedUsers).length) resolved.users = resolvedUsers;
+      if (Object.keys(resolvedRoles).length) resolved.roles = resolvedRoles;
 
       const res = await fetch('/api/simulate', {
         method: 'POST',
@@ -1290,19 +1498,22 @@ npm run register</div>
           member: {
             user: DEMO_USER,
             roles: ['member', 'booster'],
+            permissions: '8', // Administrator in simulator
             joined_at: '2025-01-15T08:30:00.000Z',
           },
           data: {
             name: currentCommand.name,
             options: optionsPayload,
-            resolved: Object.keys(resolvedUsers).length ? { users: resolvedUsers } : undefined,
+            resolved: Object.keys(resolved).length ? resolved : undefined,
           },
         }),
       });
 
       if (!res.ok) return;
       const reply = await res.json();
-      if (reply.data) {
+      if (reply.type === 9 && reply.data) {
+        openSimulatedModal(reply.data);
+      } else if (reply.data) {
         appendBotMessage({ commandUsed: currentCommand.name, data: reply.data });
       }
     }
@@ -1318,11 +1529,15 @@ npm run register</div>
         data: {
           embeds: [
             {
-              title: '👋 ยินดีต้อนรับสู่ห้องทดลอง Discord Bot!',
-              description:
-                'คุณสามารถคลิกเลือก **Slash Commands** ด้านล่างหรือแถบซ้ายมือเพื่อทดสอบการทำงานจริงของบอทได้ทันที (รวมถึงกดปุ่มโหวต `/poll`, เป่ายิ้งฉุบ `/rps`, และโยนเหรียญ `/coinflip` แบบสดๆ!)',
+              title: '🚀 ยินดีต้อนรับสู่ Discord Bot v2.0 (จัดเต็มครบ 24 คำสั่ง!)',
+              description: [
+                'อัปเกรดใหม่ครบทุกหมวด ลองคลิกทดสอบจากแถบด้านล่างหรือซ้ายมือได้เลย:',
+                '• **🎰 เกม & กาชา:** `/gacha` (สุ่ม 10 โรลการันตี SR+!), `/quiz`, `/team`, `/rps`',
+                '• **🛡️ ดูแลเซิร์ฟ & ฟอร์ม Popup:** `/rolepanel` (ปุ่มกดรับยศ), `/ticketpanel` (เปิดตั๋ว Modal), `/feedback`, `/announce`, `/rules`',
+                '• **🌐 ข้อมูลสดเรียลไทม์:** `/weather` (เช็คอากาศทั่วไทย/โลก), `/crypto` (ราคาเหรียญสด THB/USD), `/translate`, `/calc`',
+              ].join('\n'),
               color: 0x5865f2,
-              footer: { text: 'ทุกคำสั่งประมวลผลผ่าน Backend ตัวเดียวกับที่จะรันจริงบน Discord' },
+              footer: { text: 'กดปุ่มสีเขียวด้านซ้ายมือเพื่ออัปเดตทั้ง 24 คำสั่งเข้า Discord เซิร์ฟเวอร์จริงได้ทันที!' },
             },
           ],
         },
@@ -1344,13 +1559,13 @@ npm run register</div>
         const badgeText = document.getElementById('serverStatusText');
         if (statusData.configured && simData.configured?.hasToken) {
           badge.classList.remove('warn');
-          badgeText.textContent = 'Bot Ready • ตั้งค่าตัวแปรครบพร้อมใช้งาน!';
+          badgeText.textContent = `Bot v2.0 Ready • ${simData.commands?.length || 24} คำสั่งพร้อมลุย!`;
         } else if (statusData.configured) {
           badge.classList.remove('warn');
           badgeText.textContent = 'Bot Ready • ตั้งค่า Public Key แล้ว';
         } else {
           badge.classList.add('warn');
-          badgeText.textContent = 'Bot Online • รอตั้งค่า DISCORD_PUBLIC_KEY';
+          badgeText.textContent = 'Bot Online • โหมดจำลอง (รอตั้งค่า Key)';
         }
 
         if (simData.applicationId) {
@@ -1362,6 +1577,7 @@ npm run register</div>
 
         commandsList = simData.commands || [];
         document.getElementById('cmdCount').textContent = commandsList.length;
+        document.getElementById('registerCmdsBtn').textContent = `🚀 ลงทะเบียนทั้ง ${commandsList.length} คำสั่งเข้า Discord เลย!`;
 
         const sidebarList = document.getElementById('sidebarCmdList');
         const quickChips = document.getElementById('quickChips');
@@ -1391,8 +1607,8 @@ npm run register</div>
         });
 
         if (commandsList.length > 0) {
-          const pollCmd = commandsList.find((c) => c.name === 'poll') || commandsList[0];
-          selectCommand(pollCmd, false);
+          const gachaCmd = commandsList.find((c) => c.name === 'gacha') || commandsList[0];
+          selectCommand(gachaCmd, false);
         }
       } catch (err) {
         console.error('Failed to initialize dashboard:', err);
