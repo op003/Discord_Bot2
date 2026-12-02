@@ -10,7 +10,7 @@ import { generateAiChatPayload } from '../lib/ai-agent.js';
 
 const TOKEN = process.env.DISCORD_TOKEN?.trim();
 if (!TOKEN) {
-  console.error('❌ กรุณาตั้งค่า DISCORD_TOKEN ในไฟล์ .env ก่อนรัน chat-bridge ครับ');
+  console.error('❌ กรุณาตั้งค่า DISCORD_TOKEN ในไฟล์ .env ก่อนรัน chat-bridge นะคะ');
   process.exit(1);
 }
 
@@ -73,7 +73,7 @@ function connectGateway() {
 
     if (t === 'MESSAGE_CREATE' && d && !d.author?.bot && d.content?.trim()) {
       const channelName = await getChannelName(d.channel_id);
-      const isAiRoom = /(คุยกับ-ai|ai-chat|astrbot|เนโกะ|แชท-ai)/i.test(channelName);
+      const isAiRoom = /(คุยกับ-ai|ai-chat|astrbot|เนโกะ|แชท-ai|แชท\s*ai|มาฮิ)/i.test(channelName);
       const isMentioned = botUserId && d.content.includes(`<@${botUserId}>`);
       const isDm = !d.guild_id;
 
@@ -104,9 +104,9 @@ function connectGateway() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          ...replyPayload,
+          content: replyPayload.content,
           message_reference: { message_id: d.id },
-          allowed_mentions: { replied_user: false },
+          allowed_mentions: { parse: [], replied_user: false },
         }),
       });
     }
@@ -116,7 +116,7 @@ function connectGateway() {
     clearInterval(heartbeatTimer);
     if (ev.code === 4014) {
       console.error(
-        '❌ กรุณาเปิดสวิตช์ "MESSAGE CONTENT INTENT" ในหน้า Bot ของ Discord Developer Portal ก่อนครับ!'
+        '❌ กรุณาเปิดสวิตช์ "MESSAGE CONTENT INTENT" ในหน้า Bot ของ Discord Developer Portal ก่อนนะคะ!'
       );
       process.exit(1);
     }

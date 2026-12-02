@@ -20,7 +20,7 @@ async function sendDiscordFollowup(appId, interactionToken, payloadFactory) {
   } catch (err) {
     console.error('Deferred AI task failed:', err);
     bodyPayload = {
-      content: '⚠️ ระบบ AI ใช้เวลาประมวลผลนานเกินไปหรือขัดข้องชั่วคราว กรุณาลองใหม่อีกครั้งครับ',
+      content: '⚠️ ขอโทษทีนะคะ ระบบใช้เวลาคิดนานเกินไปนิดนึง ลองพิมพ์ถามใหม่อีกครั้งได้ไหมคะ? 🙏',
     };
   }
 
@@ -109,7 +109,7 @@ export async function POST(request) {
     return Response.json({
       type: 4,
       data: {
-        content: '❌ เกิดข้อผิดพลาดขณะประมวลผลคำสั่ง กรุณาลองใหม่อีกครั้งครับ',
+        content: '❌ เกิดข้อผิดพลาดขณะประมวลผลคำสั่ง ลองใหม่อีกครั้งนะคะ',
         flags: 64,
       },
     });

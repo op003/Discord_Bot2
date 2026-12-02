@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import { COMMANDS } from '../lib/commands.js';
 import { processInteraction } from '../lib/bot.js';
 import { evaluateSafeMath } from '../lib/utilities.js';
+import { normalizeFemaleThaiVoice } from '../lib/ai-agent.js';
 import { GET as getStatus, POST as postInteraction } from '../api/interactions.js';
 
 function createEd25519Keypair() {
@@ -400,7 +401,7 @@ test('AstrBot AI Agent commands (/ai, /persona, /imagine, /summarize, /code, /ai
   assert.equal(personaSwitch.type, 7);
   assert.match(personaSwitch.data.embeds[0].description, /เนโกะจัง/);
 
-  // 2. /ai in Simulator mode (direct response + auto Agent Skills for math/weather)
+  // 2. /ai in Simulator mode (clean plain-text content without Embed chrome + auto Agent Skills for math/weather)
   const aiDirect = await processInteraction(
     {
       type: 2,
@@ -414,10 +415,11 @@ test('AstrBot AI Agent commands (/ai, /persona, /imagine, /summarize, /code, /ai
     { isSimulation: true }
   );
   assert.equal(aiDirect.type, 4);
-  assert.match(aiDirect.data.embeds[0].title, /เนโกะจัง/);
-  assert.match(aiDirect.data.embeds[0].description, /275/);
+  assert.equal(aiDirect.data.embeds.length, 0);
+  assert.match(aiDirect.data.content, /275/);
+  assert.doesNotMatch(aiDirect.data.content, /คำถามจาก|AstrBot Free AI|ครับ/);
 
-  // 3. /ai in Real Discord Deferred mode (returns type: 5 in <5ms + executes follow-up)
+  // 3. /ai in Real Discord Deferred mode (returns type: 5 in <5ms + executes plain-text follow-up)
   let deferredFn = null;
   const aiDeferred = await processInteraction(
     {
@@ -427,7 +429,7 @@ test('AstrBot AI Agent commands (/ai, /persona, /imagine, /summarize, /code, /ai
       member,
       data: {
         name: 'ai',
-        options: [{ name: 'prompt', value: 'สวัสดีจ้า' }],
+        options: [{ name: 'prompt', value: 'อยู่ไหมเอ่ย?' }],
       },
     },
     {
@@ -440,7 +442,9 @@ test('AstrBot AI Agent commands (/ai, /persona, /imagine, /summarize, /code, /ai
   assert.equal(aiDeferred.type, 5); // DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE
   assert.equal(typeof deferredFn, 'function');
   const followupPayload = await deferredFn();
-  assert.ok(followupPayload.embeds.length === 1);
+  assert.equal(followupPayload.embeds.length, 0);
+  assert.ok(followupPayload.content.length > 0);
+  assert.doesNotMatch(followupPayload.content, /คำถามจาก|AstrBot Free AI|ครับ/);
 
   // 4. Follow-up button -> Modal (type: 9) -> Modal Submit
   const followupModal = await processInteraction({
@@ -455,6 +459,7 @@ test('AstrBot AI Agent commands (/ai, /persona, /imagine, /summarize, /code, /ai
       type: 5,
       channel_id: 'ch_1',
       member,
+      message: { content: followupPayload.content, embeds: [] },
       data: {
         custom_id: 'ai:followup_submit:neko',
         components: [
@@ -465,6 +470,9 @@ test('AstrBot AI Agent commands (/ai, /persona, /imagine, /summarize, /code, /ai
     { isSimulation: true }
   );
   assert.equal(followupReply.type, 4);
+  assert.equal(followupReply.data.embeds.length, 0);
+  assert.ok(followupReply.data.content.length > 0);
+  assert.doesNotMatch(followupReply.data.content, /ครับ/);
 
   // 5. /imagine + reroll button
   const img = await processInteraction({
@@ -608,4 +616,27 @@ test('AI Chat Channel & Server Decorator commands (/setup_aichat, /setup_server,
   });
   assert.equal(banner.type, 4);
 });
+
+test('Female Thai identity & normalizeFemaleThaiVoice across chat and commands', async () => {
+  assert.equal(
+    normalizeFemaleThaiVoice('สวัสดีครับ มีอะไรให้ช่วยไหมครับ? ผมพร้อมดูแลนะครับ!'),
+    'สวัสดีค่ะ มีอะไรให้ช่วยไหมคะ? หนูพร้อมดูแลนะคะ!'
+  );
+
+  // Preserves code blocks and hair words ("ทรงผม", "เส้นผม") untouched
+  assert.equal(
+    normalizeFemaleThaiVoice('แนะนำทรงผมสวยๆ นะครับ ตัวอย่างโค้ด `console.log("สวัสดีครับ")` ครับผม'),
+    'แนะนำทรงผมสวยๆ นะคะ ตัวอย่างโค้ด `console.log("สวัสดีครับ")` ค่ะ'
+  );
+
+  const member = { user: { id: '202', username: 'op003', global_name: 'Op003' } };
+  const helloRes = await processInteraction({ type: 2, member, data: { name: 'hello' } });
+  assert.match(helloRes.data.content, /ค่ะ|นะคะ/);
+  assert.doesNotMatch(helloRes.data.content, /ครับ/);
+
+  const pingRes = await processInteraction({ id: '1312000000000000000', type: 2, member, data: { name: 'ping' } });
+  assert.match(pingRes.data.content, /ค่ะ/);
+  assert.doesNotMatch(pingRes.data.content, /ครับ/);
+});
+
 

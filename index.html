@@ -1071,8 +1071,8 @@
         <div class="guide-card">
           <h3>🧠 ตั้งค่าสมองกล AI (LLM Provider) — สไตล์ AstrBot</h3>
           <p style="font-size:14px; line-height:1.65;">
-            ข่าวดี! บอทตัวนี้มีระบบ <strong>AstrBot Free AI ในตัว</strong> ทำให้คำสั่ง <code>/ai</code>, <code>/summarize</code>, <code>/code</code> และ <code>/imagine</code> บน Discord <strong>ใช้งานได้ทันทีโดยไม่ต้องใส่ API Key ใดๆ!</strong><br />
-            แต่ถ้าคุณต้องการความเร็วระดับติดจรวดหรือโมเดลเฉพาะทาง (เช่น <strong>Google Gemini 2.0 Flash</strong> หรือ <strong>Groq Llama 3.3</strong> ซึ่งขอคีย์ฟรีได้ทั้งคู่) สามารถนำคีย์มาทดลองด้านล่าง หรือเพิ่มลง Vercel ได้เลยครับ!
+            ข่าวดีค่ะ! บอทตัวนี้มีระบบ <strong>AstrBot Free AI ในตัว</strong> ทำให้คำสั่ง <code>/ai</code>, <code>/summarize</code>, <code>/code</code> และ <code>/imagine</code> บน Discord <strong>ใช้งานได้ทันทีโดยไม่ต้องใส่ API Key ใดๆ ค่ะ!</strong><br />
+            แต่ถ้าคุณต้องการความเร็วระดับติดจรวดหรือโมเดลเฉพาะทาง (เช่น <strong>Google Gemini 2.0 Flash</strong> หรือ <strong>Groq Llama 3.3</strong> ซึ่งขอคีย์ฟรีได้ทั้งคู่) สามารถนำคีย์มาทดลองด้านล่าง หรือเพิ่มลง Vercel ได้เลยนะคะ!
           </p>
 
           <div class="form-grid">
@@ -1204,7 +1204,7 @@
         style: 'anime',
       },
       '8ball': { question: 'วันนี้เปิดกาชาจะได้ระดับ UR ไหม?' },
-      say: { message: 'สวัสดีทุกคน! บอทอัปเกรดเป็น v3.0 AstrBot AI Edition แล้วครับ 🎉' },
+      say: { message: 'สวัสดีทุกคนค่ะ! มานั่งคุยเล่นกับบอทในห้อง #คุยกับ-ai กันได้เลยนะคะ 🎉' },
       announce: {
         title: 'เปิดตัวระบบ AstrBot AI Agent ประจำเซิร์ฟเวอร์!',
         message: 'ตอนนี้ทุกคนสามารถพิมพ์ /ai เพื่อคุยกับผู้ช่วย AI (มีโหมดเนโกะจัง ~เมี๊ยว ด้วยนะ!) หรือพิมพ์ /imagine เพื่อให้ AI วาดรูปให้ได้เลย!',
@@ -1273,7 +1273,7 @@
     function buildInviteUrl() {
       const appId = document.getElementById('appIdInput').value.trim();
       if (!appId) {
-        alert('กรุณาวาง Application ID ของบอทก่อนครับ');
+        alert('กรุณาวาง Application ID ของบอทก่อนนะคะ');
         return null;
       }
       // permissions=8 (Administrator) เพื่อให้บอทสร้างหมวดหมู่ เปลี่ยนชื่อห้องสวยๆ และเสกยศสีตกแต่งเซิร์ฟเวอร์ของคุณได้ครบทุกคำสั่ง!
@@ -1595,7 +1595,9 @@
           guild_id: '1200000000000000000',
           channel_id: '1200000000000000001',
           member: { user: DEMO_USER, roles: ['member'] },
-          message: originData ? { embeds: originData.embeds || [] } : undefined,
+          message: originData
+            ? { content: originData.content || '', embeds: originData.embeds || [] }
+            : undefined,
           data: {
             custom_id: customId,
             components: modalComponents,
@@ -1692,6 +1694,7 @@
             },
             message: {
               id: messageId,
+              content: existingData.content || '',
               embeds: existingData.embeds || [],
               components: existingData.components || [],
             },
@@ -1948,24 +1951,8 @@
       appendBotMessage({
         commandUsed: null,
         data: {
-          embeds: [
-            {
-              title: '🏰✨ อัปเกรดใหม่ v3.5 — ห้องคุยกับบอท & ระบบตกแต่งเซิร์ฟเวอร์อัตโนมัติ! (35 คำสั่ง)',
-              description: [
-                'เพิ่มครบทั้ง 2 อย่างที่คุณขอมาแบบจัดเต็มเลยครับ:',
-                '1️⃣ **💬 ช่องแชทคุยกับบอทโดยเฉพาะ:**',
-                '   • ใน Discord พิมพ์ **`/setup_aichat`** บอทจะสร้างห้อง **`#╭・🤖・คุยกับ-ai`** พร้อมปักหมุดแผงปุ่มกดคุยสดทันที (ไม่ต้องพิมพ์ `/ai`!) + ปุ่มเปิด Thread คุยส่วนตัว',
-                '   • บนหน้าเว็บนี้ พิมพ์คุยในช่อง **"พิมพ์ข้อความคุยกับบอทตรงนี้..."** ด้านล่างสุดได้เลย!',
-                '2️⃣ **🏰 ตกแต่งเซิร์ฟเวอร์อัตโนมัติครบวงจร:**',
-                '   • **`/setup_server`** — เนรมิตหมวดหมู่ + ห้องแชทกรอบสัญลักษณ์สวยๆ + ห้องเสียง + ห้อง AI ครบเซ็ตในคลิกเดียว (4 ธีม: *Gaming, Pastel Cafe, AI Studio, Study*)',
-                '   • **`/decorate_channel`** — เปลี่ยนชื่อห้องเดิมให้มีกรอบสวยๆ เช่น `╭・🌸・พูดคุยทั่วไป` หรือ `〘🎮〙หาตี้เล่นเกม`',
-                '   • **`/create_roles`** — เสกเซ็ตยศสีพาสเทล/นีออน/เกมเมอร์ 4 ยศรวด + วางปุ่มกดรับยศ',
-                '   • **`/decor_banner`** — ส่งป้ายแบนเนอร์และเส้นคั่นตกแต่งห้องสุดพรีเมียม',
-              ].join('\n'),
-              color: 0xff7eb6,
-              footer: { text: 'กดปุ่มสีเขียวด้านซ้ายมือเพื่อซิงค์ทั้ง 35 คำสั่งเข้า Discord เซิร์ฟเวอร์ของคุณได้เลย!' },
-            },
-          ],
+          content:
+            'สวัสดีค่ะ 😊 หนูพร้อมคุยเล่นและช่วยดูแลเซิร์ฟเวอร์แล้วนะคะ! ลองพิมพ์คุยในช่องด้านล่างสุดได้เลยค่ะ (ตอนนี้เวลาตอบแชท หนูจะตอบเป็นข้อความธรรมชาติล้วนๆ ไม่มีกรอบ Embed รกตาแล้วนะคะ ✨)',
         },
       });
     }
