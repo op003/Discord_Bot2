@@ -20,19 +20,40 @@ async function sendDiscordFollowup(appId, interactionToken, payloadFactory) {
   } catch (err) {
     console.error('Deferred AI task failed:', err);
     bodyPayload = {
-      content: '⚠️ ขอโทษทีนะคะ ระบบใช้เวลาคิดนานเกินไปนิดนึง ลองพิมพ์ถามใหม่อีกครั้งได้ไหมคะ? 🙏',
+      content: '⚠️ ขอโทษทีนะคะ ระบบใช้เวลาคิดนานเกินไปนิดนึง ลองกดหรือพิมพ์ใหม่อีกครั้งได้ไหมคะ? 🙏',
     };
+  }
+
+  // Discord API v10 ห้ามส่ง flags: 64 (EPHEMERAL) ตอน PATCH แก้ไข @original (จะติด HTTP 400 และขึ้นว่าบอทไม่ตอบสนอง!)
+  const patchBody = { ...(bodyPayload || {}) };
+  if (typeof patchBody.flags === 'number') {
+    const allowedEditFlags = patchBody.flags & 4; // อนุญาตเฉพาะ SUPPRESS_EMBEDS (1 << 2)
+    if (allowedEditFlags) {
+      patchBody.flags = allowedEditFlags;
+    } else {
+      delete patchBody.flags;
+    }
   }
 
   try {
     const res = await fetch(webhookUrl, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(bodyPayload),
+      body: JSON.stringify(patchBody),
     });
     if (!res.ok) {
       const errText = await res.text().catch(() => '');
-      console.error(`Discord follow-up PATCH failed (${res.status}):`, errText.slice(0, 200));
+      console.error(`Discord follow-up PATCH failed (${res.status}):`, errText.slice(0, 300));
+      // ระบบซ่อมตัวเองอัตโนมัติ: หาก Embed/Component มีฟิลด์เกินกำหนด ให้ส่งข้อความสำรองทันที เพื่อไม่ให้ค้างว่า "ไม่ตอบสนองในเวลาที่กำหนด"
+      const fallbackContent =
+        patchBody.content ||
+        patchBody.embeds?.[0]?.description?.slice(0, 1800) ||
+        '⚠️ ระบบประมวลผลเสร็จแล้วแต่รูปแบบการ์ดยาวเกินกำหนด ลองกดอีกครั้งนะคะ 🙏';
+      await fetch(webhookUrl, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content: fallbackContent, embeds: [], components: [] }),
+      }).catch(() => {});
     }
   } catch (err) {
     console.error('Discord follow-up network error:', err);

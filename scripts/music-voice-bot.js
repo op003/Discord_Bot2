@@ -1,4 +1,6 @@
 import 'dotenv/config';
+import fs from 'node:fs';
+import readline from 'node:readline/promises';
 import {
   extractMusicUrlFromText,
   resolveMusicTrack,
@@ -15,11 +17,29 @@ import {
  * 3. ซิงค์ปุ่มกด ⏸️ พักเพลง / ⏭️ ข้ามเพลง / ⏹️ ปิดเพลง / 🔊 ระดับเสียง จากการ์ด Kanopi แบบเรียลไทม์!
  */
 
-const TOKEN = process.env.DISCORD_TOKEN?.trim();
-if (!TOKEN) {
+async function ensureDiscordToken() {
+  let token = process.env.DISCORD_TOKEN?.trim();
+  if (token) return token;
+
+  if (process.stdin.isTTY) {
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+    const entered = await rl.question(
+      '🔑 ยังไม่พบ DISCORD_TOKEN ในไฟล์ .env ค่ะ — วาง Bot Token ตรงนี้แล้วกด Enter ได้เลยนะคะ: '
+    );
+    rl.close();
+    token = entered.trim().replace(/^["']|["']$/g, '');
+    if (token) {
+      fs.appendFileSync('.env', `\nDISCORD_TOKEN=${token}\n`, { mode: 0o600 });
+      console.log('✅ บันทึก DISCORD_TOKEN ลงไฟล์ .env เรียบร้อยแล้วค่ะ! (ครั้งต่อไปไม่ต้องวางใหม่แล้วนะคะ)');
+      return token;
+    }
+  }
+
   console.error('❌ กรุณาตั้งค่า DISCORD_TOKEN ในไฟล์ .env ก่อนรัน npm run music-bot นะคะ');
   process.exit(1);
 }
+
+const TOKEN = await ensureDiscordToken();
 
 const PUBLIC_LAVALINK_NODES = [
   ...(process.env.LAVALINK_HOST

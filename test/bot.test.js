@@ -1164,6 +1164,96 @@ test('Kanopi-style Music Bot (/setup_music, /play Spotify & YouTube links, Queue
   }
 });
 
+test('Discord API v10 strict guard: Modals <= 45 chars & PATCH @original never sends invalid flags: 64', async () => {
+  // 1. Validate every modal button returns title <= 45 and TextInput label <= 45
+  const modalTriggerIds = [
+    'music:add_modal',
+    'kirara:persona_modal_open',
+    'kirara:rpg_custom:isekai',
+    'ai:followup:astr',
+    'aichat:talk:astr',
+    'ticket:open',
+  ];
+
+  for (const customId of modalTriggerIds) {
+    const res = await processInteraction({
+      type: 3,
+      member: { user: { id: '42', username: 'u' } },
+      data: { custom_id: customId },
+    });
+    assert.equal(res.type, 9, `Expected MODAL (9) for ${customId}`);
+    assert.ok(
+      res.data.title.length >= 1 && res.data.title.length <= 45,
+      `Modal ${customId} title length ${res.data.title.length} exceeds 45`
+    );
+    for (const row of res.data.components) {
+      for (const field of row.components) {
+        assert.ok(
+          field.label.length >= 1 && field.label.length <= 45,
+          `Modal ${customId} field ${field.custom_id} label length ${field.label.length} exceeds 45`
+        );
+      }
+    }
+  }
+
+  // 2. Verify POST /api/interactions strips flags: 64 on PATCH @original while passing flags: 64 on initial type: 5
+  const { publicKeyHex, privateKey } = createEd25519Keypair();
+  const prevKey = process.env.DISCORD_PUBLIC_KEY;
+  const prevToken = process.env.DISCORD_TOKEN;
+  const prevAppId = process.env.DISCORD_APPLICATION_ID;
+  process.env.DISCORD_PUBLIC_KEY = publicKeyHex;
+  process.env.DISCORD_TOKEN = 'mock_bot_token';
+  process.env.DISCORD_APPLICATION_ID = '1234567890';
+
+  const origFetch = globalThis.fetch;
+  let capturedPatchBody = null;
+  globalThis.fetch = async (url, init = {}) => {
+    const u = String(url);
+    if (u.includes('/commands') && init.method === 'PUT') {
+      return new Response(JSON.stringify([]), { status: 200 });
+    }
+    if (u.includes('/messages/@original') && init.method === 'PATCH') {
+      capturedPatchBody = JSON.parse(init.body);
+      return new Response(JSON.stringify({ id: 'ok' }), { status: 200 });
+    }
+    return new Response('{}', { status: 200 });
+  };
+
+  try {
+    const req = buildSignedRequest(
+      {
+        type: 3,
+        application_id: '1234567890',
+        guild_id: '1152091149448777739',
+        token: 'mock_interaction_token',
+        member: { user: { id: '42', username: 'admin' }, permissions: '8' },
+        data: { custom_id: 'kirara:sync_commands' },
+      },
+      privateKey
+    );
+
+    const res = await postInteraction(req);
+    const json = await res.json();
+    assert.equal(json.type, 5);
+    assert.deepEqual(json.data, { flags: 64 });
+
+    // Wait briefly for background sendDiscordFollowup
+    await new Promise((r) => setTimeout(r, 30));
+    assert.ok(capturedPatchBody, 'Expected PATCH @original to be called');
+    assert.equal(capturedPatchBody.flags, undefined, 'PATCH @original must NOT contain flags: 64');
+    assert.match(capturedPatchBody.content, /ซิงค์คำสั่งใหม่ทั้งหมด 41 คำสั่ง/);
+  } finally {
+    globalThis.fetch = origFetch;
+    if (prevKey === undefined) delete process.env.DISCORD_PUBLIC_KEY;
+    else process.env.DISCORD_PUBLIC_KEY = prevKey;
+    if (prevToken === undefined) delete process.env.DISCORD_TOKEN;
+    else process.env.DISCORD_TOKEN = prevToken;
+    if (prevAppId === undefined) delete process.env.DISCORD_APPLICATION_ID;
+    else process.env.DISCORD_APPLICATION_ID = prevAppId;
+  }
+});
+
+
 
 
 
