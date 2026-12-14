@@ -6,6 +6,11 @@ import { COMMANDS } from '../lib/commands.js';
 import { processInteraction } from '../lib/bot.js';
 import { evaluateSafeMath } from '../lib/utilities.js';
 import {
+  extractMusicUrlFromText,
+  detectMusicPlatform,
+  extractYouTubeVideoId,
+} from '../lib/music.js';
+import {
   normalizeFemaleThaiVoice,
   detectConfiguredProviders,
   sanitizeApiKey,
@@ -40,8 +45,8 @@ function buildSignedRequest(payload, privateKey, overrideHeaders = {}) {
   });
 }
 
-test('All 38 COMMANDS obey Discord API v10 schema constraints', () => {
-  assert.equal(COMMANDS.length, 38);
+test('All 41 COMMANDS obey Discord API v10 schema constraints', () => {
+  assert.equal(COMMANDS.length, 41);
   const names = new Set();
 
   for (const cmd of COMMANDS) {
@@ -82,7 +87,7 @@ test('api/interactions verifies Ed25519 signature strictly (PING & invalid signa
     assert.equal(healthRes.status, 200);
     const healthJson = await healthRes.json();
     assert.equal(healthJson.configured, true);
-    assert.equal(healthJson.commandsCount, 38);
+    assert.equal(healthJson.commandsCount, 41);
 
     const validPingReq = buildSignedRequest({ type: 1 }, privateKey);
     const pingRes = await postInteraction(validPingReq);
@@ -156,7 +161,7 @@ test('Core slash commands return valid Discord interaction responses', async () 
   // /help + category filter button
   const help = await processInteraction({ ...baseInteraction, data: { name: 'help' } });
   assert.equal(help.type, 4);
-  assert.equal(help.data.embeds[0].fields.length, 6);
+  assert.equal(help.data.embeds[0].fields.length, 7);
 
   const helpGames = await processInteraction({
     type: 3,
@@ -995,6 +1000,170 @@ test('Kirara AI Suite: Custom Persona DIY, Maid Mode, Affection 6-Tier System & 
     else process.env.GROQ_API_KEY = prevGroq;
   }
 });
+
+test('Kanopi-style Music Bot (/setup_music, /play Spotify & YouTube links, Queue Dropdown & Controls)', async () => {
+  // 1. URL detection for Spotify & YouTube
+  const ytUrl = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+  const spUrl = 'https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT?si=abc123';
+  assert.equal(
+    extractMusicUrlFromText(`ช่วยเปิดเพลงนี้หน่อย ${spUrl}`),
+    'https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT'
+  );
+  assert.equal(detectMusicPlatform(spUrl), 'spotify');
+  assert.equal(detectMusicPlatform(ytUrl), 'youtube');
+  assert.equal(extractYouTubeVideoId('https://youtu.be/dQw4w9WgXcQ'), 'dQw4w9WgXcQ');
+
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const u = String(url);
+    if (u.includes('youtube.com/oembed')) {
+      return new Response(
+        JSON.stringify({
+          title: 'กอดความเจ็บช้ำ - Safeplanet [Official MV]',
+          author_name: 'Safeplanet',
+          thumbnail_url: 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg',
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+    if (u.includes('open.spotify.com/oembed')) {
+      return new Response(
+        JSON.stringify({
+          title: 'ซ่อนกลิ่น - PALMY',
+          author_name: 'PALMY',
+          thumbnail_url: 'https://i.scdn.co/image/ab67616d0000b273test',
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+    if (u.includes('itunes.apple.com/search')) {
+      return new Response(
+        JSON.stringify({
+          results: [
+            {
+              trackName: 'ซ่อนกลิ่น',
+              artistName: 'PALMY',
+              trackTimeMillis: 248000,
+              artworkUrl100: 'https://is1-ssl.mzstatic.com/image/thumb/100x100bb.jpg',
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+    return new Response('{}', { status: 404 });
+  };
+
+  try {
+    const member = {
+      user: { id: '999', username: 'music_lover', global_name: 'คนรักเสียงเพลง' },
+      permissions: '8',
+    };
+    const guildId = 'guild_music_test';
+
+    // 2. /setup_music creates request room + voice room in simulation mode
+    const setupRes = await processInteraction(
+      {
+        type: 2,
+        guild_id: guildId,
+        channel_id: 'ch_general',
+        member,
+        data: { name: 'setup_music' },
+      },
+      { isSimulation: true }
+    );
+    assert.equal(setupRes.type, 4);
+    assert.match(setupRes.data.embeds[0].title, /ห้องขอเพลงอัตโนมัติ/);
+    assert.match(setupRes.data.embeds[0].description, /สร้างห้องเสียง/);
+    assert.doesNotMatch(setupRes.data.embeds[0].description, /ครับ/);
+
+    // 3. /play with YouTube URL renders Kanopi-style player card
+    const playYt = await processInteraction(
+      {
+        type: 2,
+        guild_id: guildId,
+        channel_id: 'ch_music',
+        member,
+        data: { name: 'play', options: [{ name: 'query', value: ytUrl }] },
+      },
+      { isSimulation: true }
+    );
+    assert.equal(playYt.type, 4);
+    assert.match(playYt.data.embeds[0].description, /กำลังเล่นเพลง/);
+    assert.match(playYt.data.embeds[0].description, /กอดความเจ็บช้ำ/);
+    assert.match(playYt.data.embeds[0].description, /เจ้าของเพลง:\s*`Safeplanet`/);
+    // 3 component rows: [Select Menu], [Stop, Skip, Pause, Loop, Vol], [AutoPlay, Paste Link, Open Link]
+    assert.equal(playYt.data.components.length, 3);
+    assert.equal(playYt.data.components[0].components[0].type, 3); // String Select Menu
+    assert.equal(playYt.data.components[1].components.length, 5); // 5 Kanopi buttons
+
+    // 4. Add second track via Spotify URL modal submit (`music:add_submit`)
+    const openModal = await processInteraction({
+      type: 3,
+      guild_id: guildId,
+      member,
+      data: { custom_id: 'music:add_modal' },
+    });
+    assert.equal(openModal.type, 9); // MODAL
+
+    const addSpotify = await processInteraction(
+      {
+        type: 5,
+        guild_id: guildId,
+        channel_id: 'ch_music',
+        member,
+        message: { id: 'msg_player_1' },
+        data: {
+          custom_id: 'music:add_submit',
+          components: [{ components: [{ custom_id: 'music_query', value: spUrl }] }],
+        },
+      },
+      { isSimulation: true }
+    );
+    assert.equal(addSpotify.type, 7); // UPDATE_MESSAGE
+    assert.match(addSpotify.data.embeds[0].description, /เข้าคิวลำดับที่ \*\*#2\*\*/);
+
+    // 5. Select track #2 from dropdown (`music:select_track`)
+    const selectRes = await processInteraction({
+      type: 3,
+      guild_id: guildId,
+      member,
+      data: { custom_id: 'music:select_track', values: ['q_1'] },
+    });
+    assert.equal(selectRes.type, 7);
+    assert.match(selectRes.data.embeds[0].description, /ซ่อนกลิ่น/);
+    assert.match(selectRes.data.embeds[0].description, /<@999>/);
+
+    // 6. Toggle pause (`music:ctl:toggle`), volume (`music:ctl:vol`), and stop (`music:ctl:stop`)
+    const pauseRes = await processInteraction({
+      type: 3,
+      guild_id: guildId,
+      member,
+      data: { custom_id: 'music:ctl:toggle' },
+    });
+    assert.equal(pauseRes.type, 7);
+    assert.match(pauseRes.data.embeds[0].description, /พักการเล่นเพลงชั่วคราว/);
+
+    const volRes = await processInteraction({
+      type: 3,
+      guild_id: guildId,
+      member,
+      data: { custom_id: 'music:ctl:vol' },
+    });
+    assert.match(volRes.data.components[1].components[4].label, /100%/);
+
+    const stopRes = await processInteraction({
+      type: 3,
+      guild_id: guildId,
+      member,
+      data: { custom_id: 'music:ctl:stop' },
+    });
+    assert.match(stopRes.data.embeds[0].description, /ยังไม่มีเพลงกำลังเล่น/);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
+
 
 
 
